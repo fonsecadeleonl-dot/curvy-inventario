@@ -5,6 +5,12 @@ import { fmt, fmtNum, parseNum, comprimirImagen, Icon, fmtFecha, nombreDe, ofert
 import ImportarFactura from "./ImportarFactura.jsx";
 import ColaBorradores from "./ColaBorradores.jsx";
 
+// Tallas vigentes del catálogo. Las llaves legacy (0XL / 1XL / 5XL) las está
+// eliminando la migración de Configuracion.jsx, así que solo se ofrecen como
+// filtro mientras siga quedando stock real en ellas.
+const TALLAS_CATALOGO = ["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL"];
+const TALLAS_LEGADO   = ["0XL", "1XL", "5XL"];
+
 export default function Inventario({ prendas, setPrendas, filtroInicial }) {
   const [busqueda, setBusqueda] = useState("");
   const [filtroTiempo, setFiltroTiempo] = useState("todo");
@@ -15,6 +21,7 @@ export default function Inventario({ prendas, setPrendas, filtroInicial }) {
     if (filtroInicial?.categoria) setFiltroCategoria(filtroInicial.categoria);
   }, [filtroInicial]);
   const [filtroStock, setFiltroStock] = useState("todas");
+  const [filtroTalla, setFiltroTalla] = useState("");
   const [ordenarPor, setOrdenarPor] = useState("fecha");
   const [mostrarForm, setMostrarForm] = useState(false);
   const [toast, setToast] = useState(null);
@@ -36,8 +43,17 @@ export default function Inventario({ prendas, setPrendas, filtroInicial }) {
   };
   const [form, setForm] = useState(formBase);
 
-  const ordenTallas = ["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL"];
+  const ordenTallas = TALLAS_CATALOGO;
   const categorias = ["Blusa", "Camiseta", "Pantalón", "Vestido", "Conjunto", "Falda", "Cardigan", "Short", "Otro"];
+
+  // Chips de talla: las del catálogo siempre, las legacy solo si aún tienen stock.
+  // El contador es sobre todo el inventario, para ver de un vistazo qué hay por talla.
+  const chipsTalla = useMemo(() => {
+    const contar = (t) => prendas.filter(p => Number(p.stockPorTalla?.[t] || 0) > 0).length;
+    const base   = TALLAS_CATALOGO.map(t => ({ talla: t, cuantas: contar(t) }));
+    const legado = TALLAS_LEGADO.map(t => ({ talla: t, cuantas: contar(t) })).filter(c => c.cuantas > 0);
+    return [...base, ...legado];
+  }, [prendas]);
 
   const filtradas = useMemo(() => {
     const hoy = new Date();
@@ -74,7 +90,10 @@ export default function Inventario({ prendas, setPrendas, filtroInicial }) {
         coincideStock = Number(p.stock) > Number(p.stockMinimo || 1);
       }
 
-      return coincideTexto && coincideFecha && coincideCategoria && coincideStock;
+      // Solo prendas con stock real en la talla elegida.
+      const coincideTalla = !filtroTalla || Number(p.stockPorTalla?.[filtroTalla] || 0) > 0;
+
+      return coincideTexto && coincideFecha && coincideCategoria && coincideStock && coincideTalla;
     });
 
     result = [...result].sort((a, b) => {
@@ -91,7 +110,7 @@ export default function Inventario({ prendas, setPrendas, filtroInicial }) {
     });
 
     return result;
-  }, [prendas, busqueda, filtroTiempo, filtroCategoria, filtroStock, ordenarPor]);
+  }, [prendas, busqueda, filtroTiempo, filtroCategoria, filtroStock, filtroTalla, ordenarPor]);
 
   const resumen = useMemo(() => {
     const refs = prendas.length;
@@ -446,6 +465,27 @@ export default function Inventario({ prendas, setPrendas, filtroInicial }) {
               {f.label}
             </button>
           ))}
+        </div>
+
+        {/* Filtro por talla */}
+        <div style={{ display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap", marginBottom: 12, opacity: mostrarForm ? 0.4 : 1, pointerEvents: mostrarForm ? "none" : "auto" }}>
+          <span style={{ fontSize: 11, color: "var(--mid)", fontWeight: 600, whiteSpace: "nowrap" }}>📏 Talla</span>
+          <button onClick={() => setFiltroTalla("")}
+            style={{ background: !filtroTalla ? "var(--rosa-deep)" : "var(--creme)", color: !filtroTalla ? "white" : "var(--mid)", border: `1px solid ${!filtroTalla ? "var(--rosa-deep)" : "transparent"}`, padding: "6px 14px", borderRadius: 50, fontSize: 12, fontWeight: 600, whiteSpace: "nowrap", cursor: "pointer", transition: "all 0.2s" }}>
+            Todas
+          </button>
+          {chipsTalla.map(({ talla, cuantas }) => {
+            const activo = filtroTalla === talla;
+            const vacia  = cuantas === 0;
+            return (
+              <button key={talla} onClick={() => setFiltroTalla(activo ? "" : talla)} disabled={vacia}
+                title={vacia ? `Sin stock en talla ${talla}` : `${cuantas} referencia${cuantas === 1 ? "" : "s"} con stock en ${talla}`}
+                style={{ background: activo ? "var(--rosa-deep)" : "var(--creme)", color: activo ? "white" : vacia ? "var(--border)" : "var(--dark)", border: `1px solid ${activo ? "var(--rosa-deep)" : "transparent"}`, padding: "6px 12px", borderRadius: 50, fontSize: 12, fontWeight: 600, whiteSpace: "nowrap", cursor: vacia ? "not-allowed" : "pointer", opacity: vacia ? 0.5 : 1, transition: "all 0.2s" }}>
+                {talla}
+                {!vacia && <span style={{ marginLeft: 5, fontSize: 10, fontWeight: 700, opacity: 0.7 }}>{cuantas}</span>}
+              </button>
+            );
+          })}
         </div>
 
         {/* Filtros secundarios */}
