@@ -17,6 +17,7 @@ export default function Ventas({ prendas, setPrendas, ventas, setVentas, factura
   const [formaPago, setFormaPago]               = useState("Efectivo");
   const [clienteNombre, setClienteNombre]       = useState("");
   const [clienteTelefono, setClienteTelefono]   = useState("");
+  const [descuentoVenta, setDescuentoVenta]     = useState(0);
   const [busqueda, setBusqueda]                 = useState("");
   const [filtroTiempo, setFiltroTiempo]         = useState("todo");
   const [toast, setToast]                       = useState(null);
@@ -76,9 +77,17 @@ export default function Ventas({ prendas, setPrendas, ventas, setVentas, factura
   const gananciaFiltrada  = ventasFiltradas.reduce((s, v) => s + (Number(v.precioVenta) - Number(v.costoCompra)) * Number(v.cantidad), 0);
 
   // ── CARRITO ──────────────────────────────────────────────────────────────
-  const totalCarrito    = carrito.reduce((s, i) => s + i.precioFinal * i.cantidad, 0);
-  const gananciaCarrito = carrito.reduce((s, i) => s + (i.precioFinal - Number(i.costoCompra || 0)) * i.cantidad, 0);
+  // Precio unitario neto tras aplicar el descuento del ticket. Se prorratea por
+  // ítem para que el total de la factura cuadre exactamente con sus líneas y
+  // para que cada venta guarde el precio realmente cobrado.
+  const precioNeto      = (precio) => descuentoVenta > 0 ? Math.round(precio * (1 - descuentoVenta / 100)) : precio;
+  const subtotalCarrito = carrito.reduce((s, i) => s + i.precioFinal * i.cantidad, 0);
+  const totalCarrito    = carrito.reduce((s, i) => s + precioNeto(i.precioFinal) * i.cantidad, 0);
+  const descuentoValor  = subtotalCarrito - totalCarrito;
+  const costoCarrito    = carrito.reduce((s, i) => s + Number(i.costoCompra || 0) * i.cantidad, 0);
+  const gananciaCarrito = totalCarrito - costoCarrito;
   const margenCarrito   = totalCarrito > 0 ? Math.round((gananciaCarrito / totalCarrito) * 100) : 0;
+  const toggleDescuento = (pct) => setDescuentoVenta(prev => prev === pct ? 0 : pct);
 
   // Descuento / pérdida en precio editado
   const precioOriginal  = Number(prendaSel?.precioVenta || 0);
@@ -119,7 +128,14 @@ export default function Ventas({ prendas, setPrendas, ventas, setVentas, factura
     try {
       for (const item of carrito) {
         const tallaVendida = item.tallaSel || item.talla;
-        const nuevaVenta   = { ticketId, fecha: fechaActual, formaPago, codigo: item.codigo, descripcion: item.descripcion, talla: tallaVendida, cantidad: item.cantidad, precioVenta: item.precioFinal, costoCompra: item.costoCompra };
+        // precioVenta guarda el neto ya descontado: así ingresos y ganancias de
+        // Dashboard/Inicio salen correctos sin conocer el descuento del ticket.
+        const nuevaVenta   = {
+          ticketId, fecha: fechaActual, formaPago, codigo: item.codigo, descripcion: item.descripcion,
+          talla: tallaVendida, cantidad: item.cantidad,
+          precioVenta: precioNeto(item.precioFinal), costoCompra: item.costoCompra,
+          ...(descuentoVenta > 0 ? { precioVentaBruto: item.precioFinal, descuentoAplicado: descuentoVenta } : {})
+        };
         const ventaRef     = await addDoc(collection(db, "ventas"), nuevaVenta);
         nuevasVentasLocal.push({ id: ventaRef.id, ...nuevaVenta });
 
@@ -140,6 +156,7 @@ export default function Ventas({ prendas, setPrendas, ventas, setVentas, factura
       const esCredito   = formaPago === "Crédito";
       const nuevaFac    = {
         ticketId, fecha: fechaActual, formaPago, total: totalCarrito, numeroFactura,
+        ...(descuentoVenta > 0 ? { subtotal: subtotalCarrito, descuentoAplicado: descuentoVenta, descuentoValor } : {}),
         ...(clienteNombre    ? { clienteNombre }    : {}),
         ...(clienteTelefono  ? { clienteTelefono }  : {}),
         ...(esCredito        ? { estadoCredito: "abierto" } : {}),
@@ -149,7 +166,7 @@ export default function Ventas({ prendas, setPrendas, ventas, setVentas, factura
       setFacturas(f => [{ id: facRef.id, ...nuevaFac }, ...f]);
       setVentas(v  => [...nuevasVentasLocal, ...v]);
       setUltimaVentaPdf({ id: facRef.id, ...nuevaFac });
-      setCarrito([]); setMostrarForm(false); setClienteNombre(""); setClienteTelefono("");
+      setCarrito([]); setMostrarForm(false); setClienteNombre(""); setClienteTelefono(""); setDescuentoVenta(0);
       setMostrarModalImpresion(true);
     } catch { showToast("❌ Error al procesar", "danger"); }
   };
@@ -238,9 +255,17 @@ export default function Ventas({ prendas, setPrendas, ventas, setVentas, factura
           await deleteDoc(doc(db, "facturas", factura.id));
           setFacturas(prev => prev.filter(f => f.id !== factura.id));
         } else {
-          const nuevoTotal = nuevosItems.reduce((acc, i) => acc + (i.cantidad * i.precioFinal), 0);
-          await updateDoc(doc(db, "facturas", factura.id), { items: nuevosItems, total: nuevoTotal });
-          setFacturas(prev => prev.map(f => f.id === factura.id ? { ...f, items: nuevosItems, total: nuevoTotal } : f));
+          // El descuento del ticket se conserva y se re-aplica sobre el subtotal restante.
+          const pct          = Number(factura.descuentoAplicado || 0);
+          const nuevoSubtot  = nuevosItems.reduce((acc, i) => acc + (i.cantidad * i.precioFinal), 0);
+          const nuevoTotal   = pct > 0
+            ? nuevosItems.reduce((acc, i) => acc + Math.round(i.precioFinal * (1 - pct / 100)) * i.cantidad, 0)
+            : nuevoSubtot;
+          const cambios      = pct > 0
+            ? { items: nuevosItems, total: nuevoTotal, subtotal: nuevoSubtot, descuentoValor: nuevoSubtot - nuevoTotal }
+            : { items: nuevosItems, total: nuevoTotal };
+          await updateDoc(doc(db, "facturas", factura.id), cambios);
+          setFacturas(prev => prev.map(f => f.id === factura.id ? { ...f, ...cambios } : f));
         }
       }
       setItemAEliminar(null);
@@ -344,7 +369,7 @@ export default function Ventas({ prendas, setPrendas, ventas, setVentas, factura
             </button>
           ))}
         </div>
-        <button onClick={() => { setMostrarForm(!mostrarForm); setCarrito([]); setCodigoSel(""); setTallaSel(""); setBusquedaProducto(""); }}
+        <button onClick={() => { setMostrarForm(!mostrarForm); setCarrito([]); setCodigoSel(""); setTallaSel(""); setBusquedaProducto(""); setDescuentoVenta(0); }}
           style={{ background: mostrarForm ? "var(--mid)" : "linear-gradient(135deg, var(--rosa-deep), var(--rosa))", color: "#fff", border: "none", borderRadius: 14, padding: "13px 20px", fontSize: 14, fontWeight: 600, display: "flex", alignItems: "center", gap: 8, whiteSpace: "nowrap", marginLeft: "auto", cursor: "pointer" }}>
           {mostrarForm ? <><Icon name="close" size={16} /> Cancelar</> : <><Icon name="plus" size={16} /> Nueva Venta</>}
         </button>
@@ -405,7 +430,15 @@ export default function Ventas({ prendas, setPrendas, ventas, setVentas, factura
                   </div>
 
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 14, paddingTop: 14, borderTop: "1px solid var(--border)", flexWrap: "wrap", gap: 8 }}>
-                    <p style={{ fontSize: 16, fontWeight: 700, color: "var(--rosa-deep)" }}>{fmt(f.total)}</p>
+                    <div style={{ display: "flex", alignItems: "baseline", gap: 8, flexWrap: "wrap" }}>
+                      {Number(f.descuentoAplicado || 0) > 0 && (
+                        <span style={{ fontSize: 13, fontWeight: 500, color: "var(--mid)", textDecoration: "line-through" }}>{fmt(f.subtotal)}</span>
+                      )}
+                      <p style={{ fontSize: 16, fontWeight: 700, color: "var(--rosa-deep)" }}>{fmt(f.total)}</p>
+                      {Number(f.descuentoAplicado || 0) > 0 && (
+                        <span style={{ fontSize: 9, background: "#8B1A4D", color: "#fff", padding: "2px 8px", borderRadius: 4, fontWeight: 700 }}>−{f.descuentoAplicado}%</span>
+                      )}
+                    </div>
                     <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                       {f.formaPago === "Crédito" && f.estadoCredito === "abierto" && (
                         <button onClick={() => cerrarCredito(f)} style={{ background: "#F3E5F5", color: "#7B1FA2", border: "1px solid #CE93D8", borderRadius: 8, padding: "8px 12px", fontSize: 11, fontWeight: 700, cursor: "pointer" }}>
@@ -533,17 +566,50 @@ export default function Ventas({ prendas, setPrendas, ventas, setVentas, factura
                   ))}
                 </div>
 
+                {/* Descuento rápido sobre el total */}
+                <div style={{ marginTop: 14, padding: "12px 14px", background: "var(--white)", border: "1px dashed var(--rosa-soft)", borderRadius: 12 }}>
+                  <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+                    <span style={{ fontSize: 11, color: "var(--mid)", fontWeight: 600 }}>🏷️ Descuento sobre el total</span>
+                    {descuentoVenta > 0 && (
+                      <button type="button" onClick={() => setDescuentoVenta(0)}
+                        style={{ background: "transparent", border: "none", color: "var(--danger)", fontSize: 11, fontWeight: 700, cursor: "pointer", padding: 0 }}>
+                        Quitar descuento
+                      </button>
+                    )}
+                  </div>
+                  <div style={{ display: "flex", gap: 8, marginTop: 10 }}>
+                    {[10, 15, 20].map(pct => {
+                      const activo = descuentoVenta === pct;
+                      return (
+                        <button key={pct} type="button" onClick={() => toggleDescuento(pct)}
+                          style={{ flex: 1, background: activo ? "#8B1A4D" : "var(--creme)", color: activo ? "#fff" : "var(--mid)", border: `1px solid ${activo ? "#8B1A4D" : "var(--border)"}`, borderRadius: 10, padding: "10px", fontSize: 13, fontWeight: 700, cursor: "pointer", transition: "background 0.15s" }}>
+                          −{pct}%
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
                 {/* Resumen ganancia del ticket */}
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10, marginTop: 14, padding: "12px 14px", background: gananciaCarrito < 0 ? "#FFEBEE" : "var(--rosa-pale)", borderRadius: 12 }}>
                   <div>
                     <p style={{ fontSize: 11, color: "var(--mid)", margin: 0 }}>Total a cobrar</p>
-                    <p style={{ fontSize: 18, fontWeight: 900, color: "var(--dark)", margin: "2px 0 0" }}>{fmt(totalCarrito)}</p>
+                    {descuentoVenta > 0 ? (
+                      <>
+                        <p style={{ fontSize: 13, fontWeight: 500, color: "var(--mid)", textDecoration: "line-through", margin: "2px 0 0" }}>{fmt(subtotalCarrito)}</p>
+                        <p style={{ fontSize: 18, fontWeight: 900, color: "#8B1A4D", margin: "1px 0 0" }}>{fmt(totalCarrito)}</p>
+                        <p style={{ fontSize: 10, color: "#8B1A4D", fontWeight: 700, margin: "2px 0 0" }}>−{descuentoVenta}% · ahorra {fmt(descuentoValor)}</p>
+                      </>
+                    ) : (
+                      <p style={{ fontSize: 18, fontWeight: 900, color: "var(--dark)", margin: "2px 0 0" }}>{fmt(totalCarrito)}</p>
+                    )}
                   </div>
                   <div style={{ textAlign: "right" }}>
-                    <p style={{ fontSize: 11, color: "var(--mid)", margin: 0 }}>Ganancia estimada</p>
+                    <p style={{ fontSize: 11, color: "var(--mid)", margin: 0 }}>Ganancia calculada</p>
                     <p style={{ fontSize: 18, fontWeight: 900, color: gananciaCarrito < 0 ? "var(--danger)" : "var(--success)", margin: "2px 0 0" }}>
                       {fmt(gananciaCarrito)} <span style={{ fontSize: 12, fontWeight: 600 }}>({margenCarrito}%)</span>
                     </p>
+                    <p style={{ fontSize: 10, color: "var(--mid)", margin: "2px 0 0" }}>Solo visible para ti</p>
                   </div>
                 </div>
 

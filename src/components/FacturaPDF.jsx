@@ -16,6 +16,9 @@ export default function FacturaPDF({ factura }) {
   const telefono     = factura.clienteTelefono || "";
   const esCredito    = factura.formaPago === "Crédito";
   const cobrado      = factura.estadoCredito === "cerrado";
+  const descuentoPct = Number(factura.descuentoAplicado || 0);
+  const subtotal     = Number(factura.subtotal || factura.total);
+  const descuentoVal = Number(factura.descuentoValor || (subtotal - Number(factura.total)));
 
   return (
     <div id="factura-pdf-render" style={{ width: 620, background: "#fff", fontFamily: "'DM Sans', Arial, sans-serif", color: D, fontSize: 13 }}>
@@ -96,9 +99,26 @@ export default function FacturaPDF({ factura }) {
 
         {/* TOTAL */}
         <div style={{ marginTop: 20, display: "flex", justifyContent: "flex-end" }}>
-          <div style={{ background: `linear-gradient(135deg, ${RD}, ${R})`, borderRadius: 12, padding: "16px 28px", minWidth: 210, textAlign: "right" }}>
-            <div style={{ color: "rgba(255,255,255,0.75)", fontSize: 10, letterSpacing: 2, textTransform: "uppercase" }}>Total a pagar</div>
-            <div style={{ color: "#fff", fontSize: 28, fontWeight: 800, marginTop: 4, letterSpacing: -0.5 }}>{fmt(factura.total)}</div>
+          <div style={{ minWidth: 250 }}>
+            {descuentoPct > 0 && (
+              <div style={{ padding: "0 28px 12px", textAlign: "right" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, color: M, marginBottom: 6 }}>
+                  <span>Subtotal</span>
+                  <span style={{ textDecoration: "line-through" }}>{fmt(subtotal)}</span>
+                </div>
+                <div style={{ display: "flex", justifyContent: "space-between", fontSize: 12, fontWeight: 700, color: RD }}>
+                  <span>Descuento −{descuentoPct}%</span>
+                  <span>−{fmt(descuentoVal)}</span>
+                </div>
+              </div>
+            )}
+            <div style={{ background: `linear-gradient(135deg, ${RD}, ${R})`, borderRadius: 12, padding: "16px 28px", textAlign: "right" }}>
+              <div style={{ color: "rgba(255,255,255,0.75)", fontSize: 10, letterSpacing: 2, textTransform: "uppercase" }}>Total a pagar</div>
+              <div style={{ color: "#fff", fontSize: 28, fontWeight: 800, marginTop: 4, letterSpacing: -0.5 }}>{fmt(factura.total)}</div>
+              {descuentoPct > 0 && (
+                <div style={{ color: "rgba(255,255,255,0.85)", fontSize: 11, fontWeight: 600, marginTop: 4 }}>Ahorraste {fmt(descuentoVal)} 💕</div>
+              )}
+            </div>
           </div>
         </div>
       </div>
