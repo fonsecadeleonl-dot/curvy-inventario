@@ -16,6 +16,31 @@ const tieneImagen = (p) => !!(p.imagenes?.[0]?.trim() || p.imagen?.trim());
 const fechaCreacion = (p) => (p.creadoEn?.toDate ? p.creadoEn.toDate() : new Date(p.fechaIngreso || p.creadoEn || 0));
 const waLink = (texto) => `https://api.whatsapp.com/send?phone=${NUMERO_WA}&text=${encodeURIComponent(texto)}`;
 
+// Tallas con unidades > 0, en el orden de ORDEN_TALLAS y luego cualquier otra talla rara que venga en stockPorTalla.
+// Prendas viejas sin stockPorTalla caen a su campo `talla` (mismo criterio que el filtro de tallas del catálogo).
+const tallasConStock = (p) => {
+  const stock = p?.stockPorTalla;
+  if (!stock) return p?.talla ? [p.talla] : [];
+  const conUnidades = (t) => Number(stock[t] || 0) > 0;
+  const extras = Object.keys(stock).filter((t) => !ORDEN_TALLAS.includes(t) && conUnidades(t));
+  return [...ORDEN_TALLAS.filter(conUnidades), ...extras];
+};
+
+// Tamaños mínimos de lectura para el público (señoras, mayoría en celular): texto 14px, etiquetas 12px,
+// precios y botones 16px, áreas táctiles de 44px. Pisa las clases de curvy-vup-tokens.css solo dentro
+// del catálogo público (.cv-legible) para no cambiar el resto de la app.
+const CSS_LEGIBLE = `
+  .cv-legible .topbar__item { font-size: 14px; letter-spacing: 0.02em; text-transform: none; }
+  .cv-legible .header__nav a { font-size: 16px; letter-spacing: normal; text-transform: none; min-height: 44px; display: inline-flex; align-items: center; }
+  .cv-legible .btn { font-size: 16px; letter-spacing: normal; text-transform: none; min-height: 48px; justify-content: center; }
+  .cv-legible .btn--texto { min-height: 44px; }
+  .cv-legible .producto__categoria { font-size: 13px; letter-spacing: 0.06em; }
+  .cv-legible .producto__nombre { font-size: 16px; }
+  .cv-legible .producto__precio { font-size: 17px; }
+  .cv-legible .producto__tallas { font-size: 14px; color: #5A4652; margin: 4px 0 0; line-height: 1.35; }
+  .cv-legible .producto__tallas--agotada { color: #9E7A8E; font-weight: 600; }
+`;
+
 /* ── PRECIO CON OFERTA (oferta grande + badge -X% + tachado) ─ */
 function PrecioConOferta({ p, fontSize = 15, fontWeight = 800, colorBase = "var(--c-vino)", oscuro = false, compacto = false, etiqueta = null, mostrarContador = true }) {
   const colorEtiqueta = oscuro ? "rgba(255,255,255,0.85)" : "#888";
@@ -32,11 +57,11 @@ function PrecioConOferta({ p, fontSize = 15, fontWeight = 800, colorBase = "var(
       <span className={compacto ? "precio-oferta-linea" : undefined} style={{ display: "inline-flex", alignItems: "baseline", gap: 8, flexWrap: compacto ? "wrap" : "nowrap" }}>
         {etiqueta && <span style={{ fontSize: 13, color: colorEtiqueta, fontWeight: 600 }}>{etiqueta}</span>}
         <span className={compacto ? "po-num" : undefined} style={{ fontSize, fontWeight, color: oscuro ? "#fff" : "#8B1A4A" }}>{fmt(p.precioOferta)}</span>
-        <span className={compacto ? "po-badge" : undefined} style={{ fontSize: Math.max(9, Math.round(fontSize * 0.5)), fontWeight: 700, color: oscuro ? "#fff" : "#8B1A4A", background: oscuro ? "rgba(255,255,255,0.2)" : "#FCE8EF", padding: "2px 7px", borderRadius: 10, whiteSpace: "nowrap" }}>-{pct}%</span>
-        <span className={compacto ? "po-tachado" : undefined} style={{ fontSize: Math.round(fontSize * 0.65), fontWeight: 500, color: oscuro ? "rgba(255,255,255,0.65)" : "#9CA3AF", textDecoration: "line-through", whiteSpace: "nowrap" }}>{fmt(p.precioVenta)}</span>
+        <span className={compacto ? "po-badge" : undefined} style={{ fontSize: Math.max(12, Math.round(fontSize * 0.5)), fontWeight: 700, color: oscuro ? "#fff" : "#8B1A4A", background: oscuro ? "rgba(255,255,255,0.2)" : "#FCE8EF", padding: "2px 7px", borderRadius: 10, whiteSpace: "nowrap" }}>-{pct}%</span>
+        <span className={compacto ? "po-tachado" : undefined} style={{ fontSize: Math.max(12, Math.round(fontSize * 0.65)), fontWeight: 500, color: oscuro ? "rgba(255,255,255,0.65)" : "#9CA3AF", textDecoration: "line-through", whiteSpace: "nowrap" }}>{fmt(p.precioVenta)}</span>
       </span>
       {mostrarContador && dias !== null && (
-        <span style={{ display: "block", fontSize: 11, fontWeight: 600, color: oscuro ? "rgba(255,255,255,0.75)" : "#B0455E" }}>
+        <span style={{ display: "block", fontSize: 12, fontWeight: 600, color: oscuro ? "rgba(255,255,255,0.75)" : "#B0455E" }}>
           {dias === 0 ? "Termina hoy" : dias === 1 ? "Termina en 1 día" : `Termina en ${dias} días`}
         </span>
       )}
@@ -121,7 +146,7 @@ function LoaderReloj() {
 
       <div style={{ marginBottom: 40, textAlign: "center" }}>
         <h1 style={{ fontFamily: "'Playfair Display', serif", fontSize: 42, fontStyle: "italic", fontWeight: 700, color: "var(--c-vino)", margin: "0 0 2px", letterSpacing: -1 }}>Curvy</h1>
-        <p style={{ fontSize: 10, letterSpacing: 5, color: "#C2185B", fontWeight: 700, textTransform: "uppercase", margin: 0 }}>VUP</p>
+        <p style={{ fontSize: 12, letterSpacing: 5, color: "#C2185B", fontWeight: 700, textTransform: "uppercase", margin: 0 }}>VUP</p>
       </div>
 
       <div style={{ marginBottom: 32, filter: "drop-shadow(0 8px 20px rgba(194,24,91,0.25))", animation: "flotar 4s ease-in-out infinite" }}>
@@ -196,7 +221,7 @@ function Navbar({ cartCount, onCartClick, busqueda, onBusqueda, prendas = [], on
 
       <div className="header" style={{ position: "static" }}>
         <div className="header-inner" style={{ maxWidth: 1400, margin: "0 auto", padding: "0 24px", height: "100%", width: "100%", boxSizing: "border-box", display: "flex", alignItems: "center", gap: 24 }}>
-          <button className="hamburguesa" onClick={() => setMenuAbierto(true)} style={{ background: "none", border: "none", cursor: "pointer", padding: 4, display: "flex", flexDirection: "column", gap: 5 }}>
+          <button className="hamburguesa" onClick={() => setMenuAbierto(true)} aria-label="Abrir menú" style={{ background: "none", border: "none", cursor: "pointer", padding: 4, minWidth: 44, minHeight: 44, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 5 }}>
             {[0, 1, 2].map((i) => <div key={i} style={{ width: 22, height: 2, background: "#1a1a1a", borderRadius: 1 }} />)}
           </button>
 
@@ -220,20 +245,20 @@ function Navbar({ cartCount, onCartClick, busqueda, onBusqueda, prendas = [], on
 
           <div style={{ display: "flex", alignItems: "center", gap: 20, marginLeft: "auto", flexShrink: 0 }}>
             <button onClick={() => setBuscadorAbierto((v) => !v)} className="header-icon-btn"
-              style={{ width: 40, height: 40, borderRadius: "50%", background: "none", border: "none", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", transition: "background 0.15s", color: "var(--text)" }}
+              aria-label="Buscar" style={{ width: 44, height: 44, borderRadius: "50%", background: "none", border: "none", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", transition: "background 0.15s", color: "var(--text)" }}
               onMouseEnter={(e) => e.currentTarget.style.background = "#FFF5F7"} onMouseLeave={(e) => e.currentTarget.style.background = "none"}>
               <SearchIcon size={20} />
             </button>
             <a href={waLink("")} target="_blank" rel="noopener noreferrer" className="header-icon-btn header-wa-link"
-              style={{ width: 40, height: 40, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none", transition: "background 0.15s", color: "var(--text)" }}
+              aria-label="Escríbenos por WhatsApp" style={{ width: 44, height: 44, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", textDecoration: "none", transition: "background 0.15s", color: "var(--text)" }}
               onMouseEnter={(e) => e.currentTarget.style.background = "#FFF5F7"} onMouseLeave={(e) => e.currentTarget.style.background = "none"}>
               <WhatsappIcon size={20} />
             </a>
             <button onClick={onCartClick} className="header-icon-btn"
-              style={{ position: "relative", width: 40, height: 40, borderRadius: "50%", background: "none", border: "none", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", transition: "background 0.15s", color: "var(--text)" }}
+              aria-label="Mi pedido" style={{ position: "relative", width: 44, height: 44, borderRadius: "50%", background: "none", border: "none", display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer", transition: "background 0.15s", color: "var(--text)" }}
               onMouseEnter={(e) => e.currentTarget.style.background = "#FFF5F7"} onMouseLeave={(e) => e.currentTarget.style.background = "none"}>
               <CartIcon size={20} />
-              {cartCount > 0 && <span style={{ position: "absolute", top: 4, right: 4, background: "var(--action)", color: "white", fontSize: 9, fontWeight: 800, width: 16, height: 16, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center" }}>{cartCount}</span>}
+              {cartCount > 0 && <span style={{ position: "absolute", top: 2, right: 2, background: "var(--action)", color: "white", fontSize: 12, fontWeight: 800, width: 20, height: 20, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center" }}>{cartCount}</span>}
             </button>
           </div>
         </div>
@@ -244,14 +269,14 @@ function Navbar({ cartCount, onCartClick, busqueda, onBusqueda, prendas = [], on
         {buscadorAbierto && (
           <div style={{ position: "absolute", top: "100%", left: 0, right: 0, zIndex: 700, borderTop: "1px solid #f5f5f5", padding: "12px 24px", background: "white", boxShadow: "0 16px 40px rgba(0,0,0,0.18)", animation: "slideDown 0.2s ease" }}>
             <div style={{ maxWidth: 600, margin: "0 auto", position: "relative" }}>
-              <div style={{ display: "flex", alignItems: "center", gap: 12, background: "#FAFAFA", border: "1.5px solid #F5E6EE", borderRadius: 50, padding: "12px 20px" }}>
-                <SearchIcon size={16} />
+              <div style={{ display: "flex", alignItems: "center", gap: 12, background: "#FAFAFA", border: "1.5px solid #F5E6EE", borderRadius: 50, padding: "4px 8px 4px 20px" }}>
+                <SearchIcon size={18} />
                 <input autoFocus type="text" placeholder="¿Qué estás buscando hoy?" value={busqueda}
                   onChange={(e) => { onBusqueda(e.target.value); setMostrarResultados(true); }}
                   onFocus={() => setMostrarResultados(true)}
                   onBlur={() => setTimeout(() => setMostrarResultados(false), 160)}
-                  style={{ border: "none", background: "transparent", fontSize: 15, color: "#1a1a1a", width: "100%", outline: "none", fontFamily: "'DM Sans', sans-serif" }} />
-                <button onClick={() => { setBuscadorAbierto(false); onBusqueda(""); setMostrarResultados(false); }} style={{ background: "none", border: "none", color: "#999", fontSize: 20, cursor: "pointer", lineHeight: 1 }}>×</button>
+                  style={{ border: "none", background: "transparent", fontSize: 16, color: "#1a1a1a", width: "100%", outline: "none", fontFamily: "'DM Sans', sans-serif" }} />
+                <button onClick={() => { setBuscadorAbierto(false); onBusqueda(""); setMostrarResultados(false); }} aria-label="Cerrar búsqueda" style={{ background: "none", border: "none", color: "#999", fontSize: 24, cursor: "pointer", lineHeight: 1, minWidth: 44, minHeight: 44, flexShrink: 0 }}>×</button>
               </div>
               {mostrarResultados && resultados.length > 0 && (
                 <div style={{ position: "absolute", top: "calc(100% + 6px)", left: 0, right: 0, background: "#fff", borderRadius: 16, border: "1.5px solid #EDD9E8", boxShadow: "0 8px 32px rgba(139,26,77,0.13)", zIndex: 700, overflow: "hidden" }}>
@@ -262,14 +287,14 @@ function Navbar({ cartCount, onCartClick, busqueda, onBusqueda, prendas = [], on
                         onMouseEnter={(e) => e.currentTarget.style.background = "#FFF5F7"} onMouseLeave={(e) => e.currentTarget.style.background = "#fff"}>
                         {img && <img src={img} alt="" style={{ width: 42, height: 42, borderRadius: 8, objectFit: "cover", objectPosition: "top", flexShrink: 0 }} />}
                         <div style={{ flex: 1, minWidth: 0 }}>
-                          <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: "#1C0F17", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{nombreDe(p)}</p>
-                          <p style={{ margin: 0, fontSize: 11, color: "#C2185B", fontWeight: 700 }}>{fmt(p.precioVenta)} · {p.categoria}</p>
+                          <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "#1C0F17", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{nombreDe(p)}</p>
+                          <p style={{ margin: 0, fontSize: 14, color: "#C2185B", fontWeight: 700 }}>{fmt(p.precioVenta)} · {p.categoria}</p>
                         </div>
                       </div>
                     );
                   })}
                   {resultados.length > 6 && (
-                    <div onMouseDown={() => setMostrarResultados(false)} style={{ padding: "10px 14px", borderTop: "1px solid #F5E6EE", fontSize: 12, fontWeight: 700, color: "#C2185B", cursor: "pointer", textAlign: "center", background: "#fff" }}
+                    <div onMouseDown={() => setMostrarResultados(false)} style={{ padding: "14px", borderTop: "1px solid #F5E6EE", fontSize: 15, fontWeight: 700, color: "#C2185B", cursor: "pointer", textAlign: "center", background: "#fff" }}
                       onMouseEnter={(e) => e.currentTarget.style.background = "#FFF5F7"} onMouseLeave={(e) => e.currentTarget.style.background = "#fff"}>
                       Ver los {resultados.length} resultados →
                     </div>
@@ -287,31 +312,31 @@ function Navbar({ cartCount, onCartClick, busqueda, onBusqueda, prendas = [], on
           <div style={{ position: "fixed", top: 0, left: 0, width: 280, height: "100vh", background: "white", zIndex: 999, padding: 24, overflowY: "auto", animation: "slideRight 0.25s ease" }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 32 }}>
               <span style={{ fontFamily: "'Playfair Display', serif", fontStyle: "italic", fontSize: 22, fontWeight: 700, color: "var(--c-vino)" }}>Curvy Vup</span>
-              <button onClick={() => setMenuAbierto(false)} style={{ background: "none", border: "none", fontSize: 24, cursor: "pointer", color: "#999" }}>×</button>
+              <button onClick={() => setMenuAbierto(false)} aria-label="Cerrar menú" style={{ background: "none", border: "none", fontSize: 28, cursor: "pointer", color: "#999", minWidth: 44, minHeight: 44 }}>×</button>
             </div>
             <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
               <button onClick={() => { onFiltrarCategoria("todas"); setMenuAbierto(false); }}
-                style={{ background: "none", border: "none", textAlign: "left", padding: "14px 16px", fontSize: 15, fontWeight: 700, color: "#1a1a1a", cursor: "pointer", borderRadius: 12, fontFamily: "'DM Sans', sans-serif", letterSpacing: "0.5px", textTransform: "uppercase" }}
+                style={{ background: "none", border: "none", textAlign: "left", padding: "14px 16px", fontSize: 17, fontWeight: 700, color: "#1a1a1a", cursor: "pointer", borderRadius: 12, fontFamily: "'DM Sans', sans-serif" }}
                 onMouseEnter={(e) => e.currentTarget.style.background = "#FFF5F7"} onMouseLeave={(e) => e.currentTarget.style.background = "none"}>
                 Nuevo
               </button>
               {categoriasFS.filter((c) => c.activa !== false).map((c) => (
                 <button key={c.id} onClick={() => { onFiltrarCategoria(c.nombre); setMenuAbierto(false); }}
-                  style={{ background: "none", border: "none", textAlign: "left", padding: "14px 16px", fontSize: 15, fontWeight: 600, color: "#444", cursor: "pointer", borderRadius: 12, fontFamily: "'DM Sans', sans-serif", letterSpacing: "0.5px", textTransform: "uppercase" }}
+                  style={{ background: "none", border: "none", textAlign: "left", padding: "14px 16px", fontSize: 17, fontWeight: 600, color: "#444", cursor: "pointer", borderRadius: 12, fontFamily: "'DM Sans', sans-serif" }}
                   onMouseEnter={(e) => e.currentTarget.style.background = "#FFF5F7"} onMouseLeave={(e) => e.currentTarget.style.background = "none"}>
                   {c.nombre}
                 </button>
               ))}
               <div style={{ height: 1, background: "#f5f5f5", margin: "8px 0" }} />
               <button onClick={() => { onFiltrarCategoria("ofertas"); setMenuAbierto(false); }}
-                style={{ background: "none", border: "none", textAlign: "left", padding: "14px 16px", fontSize: 15, fontWeight: 800, color: "var(--action)", cursor: "pointer", borderRadius: 12, fontFamily: "'DM Sans', sans-serif", letterSpacing: "0.5px", textTransform: "uppercase" }}>
+                style={{ background: "none", border: "none", textAlign: "left", padding: "14px 16px", fontSize: 17, fontWeight: 800, color: "var(--action)", cursor: "pointer", borderRadius: 12, fontFamily: "'DM Sans', sans-serif" }}>
                 Ofertas
               </button>
             </div>
             <div style={{ marginTop: 32, padding: 16, background: "#FFF5F7", borderRadius: 16 }}>
               <p style={{ fontSize: 12, color: "#999", margin: "0 0 8px", fontFamily: "'DM Sans', sans-serif", textTransform: "uppercase", letterSpacing: "1px" }}>Contáctanos</p>
-              <a href={waLink("")} target="_blank" rel="noopener noreferrer" style={{ display: "flex", alignItems: "center", gap: 8, color: "#25D366", fontWeight: 700, fontSize: 14, textDecoration: "none", fontFamily: "'DM Sans', sans-serif" }}>
-                <WhatsappIcon size={18} /> WhatsApp
+              <a href={waLink("")} target="_blank" rel="noopener noreferrer" style={{ display: "flex", alignItems: "center", gap: 8, color: "#25D366", fontWeight: 700, fontSize: 16, minHeight: 44, textDecoration: "none", fontFamily: "'DM Sans', sans-serif" }}>
+                <WhatsappIcon size={20} /> WhatsApp
               </a>
             </div>
           </div>
@@ -353,13 +378,22 @@ function HeroCarousel({ slides, onVerCatalogo }) {
     return () => mq.removeEventListener("change", onChange);
   }, []);
 
+  // Avance automático lento (7 s). Se pausa mientras el mouse está encima y cada toque o
+  // clic reinicia la cuenta, para que nadie pierda la diapositiva que está leyendo.
+  const [pausado, setPausado] = useState(false);
+  const [interaccion, setInteraccion] = useState(0);
+  const tocar = () => setInteraccion((n) => n + 1);
+  const irA = (siguiente) => { setI(siguiente); tocar(); };
+
   useEffect(() => {
-    const t = setInterval(() => setI((v) => (v + 1) % lista.length), 6000);
-    return () => clearInterval(t);
-  }, [lista.length]);
+    if (pausado || lista.length <= 1) return undefined;
+    const t = setTimeout(() => setI((v) => (v + 1) % lista.length), 7000);
+    return () => clearTimeout(t);
+  }, [i, pausado, interaccion, lista.length]);
 
   return (
-    <div className="hero" style={{ overflow: "hidden" }}>
+    <div className="hero" style={{ overflow: "hidden" }}
+      onMouseEnter={() => setPausado(true)} onMouseLeave={() => setPausado(false)} onTouchStart={tocar}>
       {lista.map((s, idx) => {
         // La imagen mobile es opcional — si no la subieron, cae a la de
         // desktop (misma imagen que hoy) sin romper slides ya existentes.
@@ -371,7 +405,7 @@ function HeroCarousel({ slides, onVerCatalogo }) {
             {conImagen && <img className="hero__media" src={imagenActual} alt={s.titulo} style={{ objectPosition: `${posicionActual?.x ?? 50}% ${posicionActual?.y ?? 50}%` }} />}
             <div className="hero__velo" />
             <div className="hero__caja-texto" style={{ position: "absolute", left: 64, bottom: 64, right: 80, zIndex: 10, display: "flex", flexDirection: "column", alignItems: "flex-start", maxWidth: "min(560px, 60%)" }}>
-              {s.badge && <span style={{ display: "inline-flex", alignItems: "center", background: "rgba(255,255,255,0.18)", backdropFilter: "blur(8px)", border: "1px solid rgba(255,255,255,0.3)", borderRadius: 20, padding: "5px 14px", fontSize: 11, fontWeight: 700, color: "#fff", letterSpacing: 1, textTransform: "uppercase", marginBottom: 16, width: "fit-content" }}>{s.badge}</span>}
+              {s.badge && <span style={{ display: "inline-flex", alignItems: "center", background: "rgba(255,255,255,0.18)", backdropFilter: "blur(8px)", border: "1px solid rgba(255,255,255,0.3)", borderRadius: 20, padding: "6px 14px", fontSize: 13, fontWeight: 700, color: "#fff", letterSpacing: 0.5, textTransform: "uppercase", marginBottom: 16, width: "fit-content" }}>{s.badge}</span>}
               <h2 className="hero__titulo" style={{ margin: "0 0 8px", textShadow: "0 2px 12px rgba(0,0,0,0.25)" }}>{s.titulo}</h2>
               <p className="hero__sub" style={{ margin: "0 0 20px" }}>{s.subtitulo}</p>
               {s.textoBton && (
@@ -384,13 +418,13 @@ function HeroCarousel({ slides, onVerCatalogo }) {
           </div>
         );
       })}
-      <button onClick={() => setI((v) => (v - 1 + lista.length) % lista.length)} className="hero-arrow"
-        style={{ position: "absolute", left: 8, top: "50%", transform: "translateY(-50%)", zIndex: 10, background: "rgba(255,255,255,0.25)", backdropFilter: "blur(4px)", border: "1px solid rgba(255,255,255,0.3)", color: "#fff", width: 36, height: 36, borderRadius: "50%", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, lineHeight: 1 }}>‹</button>
-      <button onClick={() => setI((v) => (v + 1) % lista.length)} className="hero-arrow"
-        style={{ position: "absolute", right: 8, top: "50%", transform: "translateY(-50%)", zIndex: 10, background: "rgba(255,255,255,0.25)", backdropFilter: "blur(4px)", border: "1px solid rgba(255,255,255,0.3)", color: "#fff", width: 36, height: 36, borderRadius: "50%", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, lineHeight: 1 }}>›</button>
+      <button onClick={() => irA((i - 1 + lista.length) % lista.length)} className="hero-arrow" aria-label="Anterior"
+        style={{ position: "absolute", left: 8, top: "50%", transform: "translateY(-50%)", zIndex: 10, background: "rgba(255,255,255,0.25)", backdropFilter: "blur(4px)", border: "1px solid rgba(255,255,255,0.3)", color: "#fff", width: 44, height: 44, borderRadius: "50%", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 26, lineHeight: 1 }}>‹</button>
+      <button onClick={() => irA((i + 1) % lista.length)} className="hero-arrow" aria-label="Siguiente"
+        style={{ position: "absolute", right: 8, top: "50%", transform: "translateY(-50%)", zIndex: 10, background: "rgba(255,255,255,0.25)", backdropFilter: "blur(4px)", border: "1px solid rgba(255,255,255,0.3)", color: "#fff", width: 44, height: 44, borderRadius: "50%", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 26, lineHeight: 1 }}>›</button>
       <div style={{ position: "absolute", bottom: 16, left: "50%", transform: "translateX(-50%)", zIndex: 10, display: "flex", gap: 8 }}>
         {lista.map((_, idx) => (
-          <button key={idx} onClick={() => setI(idx)} className="hero-dot" aria-current={idx === i} style={{ width: 8, height: 8, borderRadius: "50%", background: idx === i ? "var(--brand)" : "var(--c-arena)", opacity: idx === i ? 1 : 0.5, border: "none", cursor: "pointer", transition: "all 0.3s", padding: 0, position: "relative" }} />
+          <button key={idx} onClick={() => irA(idx)} className="hero-dot" aria-label={`Diapositiva ${idx + 1}`} aria-current={idx === i} style={{ width: 8, height: 8, borderRadius: "50%", background: idx === i ? "var(--brand)" : "var(--c-arena)", opacity: idx === i ? 1 : 0.5, border: "none", cursor: "pointer", transition: "all 0.3s", padding: 0, position: "relative" }} />
         ))}
       </div>
       <style>{`
@@ -444,7 +478,7 @@ function SeccionCategorias({ prendas, onSelect, onVerCatalogo, categoriasFS }) {
   return (
     <section style={{ padding: "56px 0", background: "linear-gradient(135deg, #F8E8F0 0%, #F3D5E8 100%)", textAlign: "center" }}>
       <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: "clamp(22px,4vw,28px)", fontWeight: 800, color: "#1a1a1a", margin: "0 0 8px", padding: "0 24px" }}>Elige tu estilo</h2>
-      <p style={{ fontSize: 13, color: "#888", margin: "0 0 40px", letterSpacing: "1px", textTransform: "uppercase", padding: "0 24px" }}>TOCA UNA CATEGORÍA PARA EXPLORAR</p>
+      <p style={{ fontSize: 16, color: "#6B5862", margin: "0 0 40px", padding: "0 24px" }}>Toca una categoría para explorar</p>
       <div className="categorias-grid">
         {items.map(({ label, cat, img }) => (
           <div key={cat} onClick={() => seleccionar(cat)} className="categoria-item">
@@ -472,7 +506,7 @@ function SeccionMasPedidas({ prendas, onCardClick }) {
     <section style={{ padding: "52px 20px", background: "#fff" }}>
       <div style={{ maxWidth: 1100, margin: "0 auto" }}>
         <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: "clamp(22px,4vw,32px)", fontWeight: 700, color: "#1C0F17", margin: "0 0 8px", textAlign: "center" }}>Las más pedidas</h2>
-        <p style={{ color: "#7B4F6A", fontSize: 14, textAlign: "center", margin: "0 0 36px" }}>Las favoritas de nuestra comunidad</p>
+        <p style={{ color: "#7B4F6A", fontSize: 16, textAlign: "center", margin: "0 0 36px" }}>Las favoritas de nuestra comunidad</p>
         <div className="mas-pedidas-grid">
           {prendas.slice(0, 3).map((p) => {
             const img = p.imagenes?.[0] || p.imagen;
@@ -485,12 +519,41 @@ function SeccionMasPedidas({ prendas, onCardClick }) {
                 </div>
                 <p className="producto__categoria">{p.categoria}</p>
                 <p className="producto__nombre">{nombreDe(p)}</p>
-                <p className="producto__precio" style={{ margin: 0 }}><PrecioConOferta p={p} fontSize={16} compacto /></p>
-                <button onClick={(e) => { e.stopPropagation(); abrirWhatsappProducto(p); }} className="btn btn--primario" style={{ width: "100%", padding: "10px 0", fontSize: 12, marginTop: 10 }}>Pedir</button>
+                <p className="producto__precio" style={{ margin: 0 }}><PrecioConOferta p={p} fontSize={17} compacto /></p>
+                <TallasTarjeta p={p} />
+                <button onClick={(e) => { e.stopPropagation(); abrirWhatsappProducto(p); }} className="btn btn--primario" style={{ width: "100%", padding: "12px 0", marginTop: 10 }}>Pedir</button>
               </div>
             );
           })}
         </div>
+      </div>
+    </section>
+  );
+}
+
+/* ── SECCIÓN CÓMO COMPRAR (3 pasos) ─────────────────── */
+const PASOS_COMPRA = [
+  { emoji: "👗", texto: "Elige tu prenda y tu talla" },
+  { emoji: "💬", texto: "Pide por WhatsApp" },
+  { emoji: "🏠", texto: "Paga por Nequi, Bancolombia, Efecty o PSE y recibe en casa" },
+];
+
+function SeccionComoComprar() {
+  return (
+    <section style={{ padding: "52px 20px", background: "#FFF5F7" }}>
+      <div style={{ maxWidth: 1100, margin: "0 auto" }}>
+        <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: "clamp(24px,4vw,32px)", fontWeight: 700, color: "#1C0F17", margin: "0 0 32px", textAlign: "center" }}>Cómo comprar</h2>
+        <ol className="como-comprar-grid">
+          {PASOS_COMPRA.map((paso, idx) => (
+            <li key={paso.texto} style={{ display: "flex", alignItems: "center", gap: 16, background: "#fff", borderRadius: 16, padding: "20px", border: "1px solid #F5E6EE", boxShadow: "0 2px 12px rgba(139,26,77,0.06)", minWidth: 0 }}>
+              <span aria-hidden="true" style={{ fontSize: 36, lineHeight: 1, flexShrink: 0 }}>{paso.emoji}</span>
+              <span style={{ minWidth: 0 }}>
+                <span style={{ display: "block", fontSize: 14, fontWeight: 700, color: "#C2185B", marginBottom: 4 }}>Paso {idx + 1}</span>
+                <span style={{ display: "block", fontSize: 18, fontWeight: 600, color: "#1C0F17", lineHeight: 1.35 }}>{paso.texto}</span>
+              </span>
+            </li>
+          ))}
+        </ol>
       </div>
     </section>
   );
@@ -552,8 +615,8 @@ function Footer() {
           <div>
             <p style={{ fontFamily: "'Playfair Display', serif", fontSize: 26, fontWeight: 800, color: "#C2185B", margin: "0 0 18px" }}>Curvy Vup</p>
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-              <a href={waLink("")} target="_blank" rel="noopener noreferrer" style={{ display: "flex", alignItems: "center", gap: 9, color: "#E0B8D0", textDecoration: "none", fontSize: 14 }}><WhatsappIcon size={16} /> WhatsApp</a>
-              <a href={IG_URL} target="_blank" rel="noopener noreferrer" style={{ display: "flex", alignItems: "center", gap: 9, color: "#E0B8D0", textDecoration: "none", fontSize: 14 }}><InstagramIcon size={16} /> {IG_HANDLE}</a>
+              <a href={waLink("")} target="_blank" rel="noopener noreferrer" style={{ display: "flex", alignItems: "center", gap: 9, color: "#E0B8D0", textDecoration: "none", fontSize: 15, minHeight: 44 }}><WhatsappIcon size={18} /> WhatsApp</a>
+              <a href={IG_URL} target="_blank" rel="noopener noreferrer" style={{ display: "flex", alignItems: "center", gap: 9, color: "#E0B8D0", textDecoration: "none", fontSize: 15, minHeight: 44 }}><InstagramIcon size={18} /> {IG_HANDLE}</a>
             </div>
           </div>
           <div>
@@ -562,8 +625,8 @@ function Footer() {
               {[{ titulo: "Política de cambios", desc: "5 días para cambios por talla" }, { titulo: "Guía de tallas", desc: "Encuentra tu talla, de la S a la 4XL" }, { titulo: "Envíos a Colombia", desc: "Despachamos a todo el país" }].map((it) => (
                 <div key={it.titulo} style={{ display: "flex", alignItems: "flex-start", gap: 8 }}>
                   <div>
-                    <p style={{ fontSize: 13, fontWeight: 600, color: "#FCE4EC", margin: "0 0 2px" }}>{it.titulo}</p>
-                    <p style={{ fontSize: 11, color: "rgba(255,255,255,0.55)", margin: 0 }}>{it.desc}</p>
+                    <p style={{ fontSize: 15, fontWeight: 600, color: "#FCE4EC", margin: "0 0 2px" }}>{it.titulo}</p>
+                    <p style={{ fontSize: 14, color: "rgba(255,255,255,0.7)", margin: 0 }}>{it.desc}</p>
                   </div>
                 </div>
               ))}
@@ -572,25 +635,32 @@ function Footer() {
           <div>
             <p style={{ fontWeight: 700, fontSize: 13, color: "#C2185B", margin: "0 0 16px", textTransform: "uppercase", letterSpacing: 1 }}>Síguenos en</p>
             <div style={{ display: "flex", gap: 12, marginBottom: 20 }}>
-              <a href={IG_URL} target="_blank" rel="noopener noreferrer" style={{ width: 40, height: 40, borderRadius: "50%", background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.12)", display: "flex", alignItems: "center", justifyContent: "center", color: "#C2185B", textDecoration: "none" }}><InstagramIcon size={18} /></a>
-              <a href={waLink("")} target="_blank" rel="noopener noreferrer" style={{ width: 40, height: 40, borderRadius: "50%", background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.12)", display: "flex", alignItems: "center", justifyContent: "center", color: "#25D366", textDecoration: "none" }}><WhatsappIcon size={18} /></a>
+              <a href={IG_URL} target="_blank" rel="noopener noreferrer" aria-label="Instagram" style={{ width: 44, height: 44, borderRadius: "50%", background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.12)", display: "flex", alignItems: "center", justifyContent: "center", color: "#C2185B", textDecoration: "none" }}><InstagramIcon size={18} /></a>
+              <a href={waLink("")} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" style={{ width: 44, height: 44, borderRadius: "50%", background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.12)", display: "flex", alignItems: "center", justifyContent: "center", color: "#25D366", textDecoration: "none" }}><WhatsappIcon size={18} /></a>
             </div>
-            <p style={{ fontSize: 13, color: "#7B4F6A", margin: 0 }}>Hecho para mujeres reales</p>
+            <p style={{ fontSize: 14, color: "#B88AA5", margin: 0 }}>Hecho para mujeres reales</p>
           </div>
         </div>
         <div style={{ borderTop: "1px solid rgba(255,255,255,0.07)", marginTop: 44, padding: "20px 0" }}>
           <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "space-between", alignItems: "center", gap: 14 }}>
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               {["Nequi", "Bancolombia", "Efecty", "PSE"].map((m) => (
-                <span key={m} style={{ background: "rgba(255,255,255,0.07)", color: "#E0B8D0", fontSize: 11, fontWeight: 700, padding: "5px 12px", borderRadius: 20, border: "1px solid rgba(255,255,255,0.1)" }}>{m}</span>
+                <span key={m} style={{ background: "rgba(255,255,255,0.07)", color: "#E0B8D0", fontSize: 13, fontWeight: 700, padding: "6px 14px", borderRadius: 20, border: "1px solid rgba(255,255,255,0.1)" }}>{m}</span>
               ))}
             </div>
-            <p style={{ color: "#7B4F6A", fontSize: 12, margin: 0 }}>Copyright {new Date().getFullYear()} © Curvy Vup</p>
+            <p style={{ color: "#B88AA5", fontSize: 13, margin: 0 }}>Copyright {new Date().getFullYear()} © Curvy Vup</p>
           </div>
         </div>
       </div>
     </footer>
   );
+}
+
+/* ── TALLAS DISPONIBLES EN TARJETA ("Tallas: XL, 2XL" o "Agotada") ─ */
+function TallasTarjeta({ p }) {
+  const tallas = tallasConStock(p);
+  if (!tallas.length) return <p className="producto__tallas producto__tallas--agotada">Agotada</p>;
+  return <p className="producto__tallas">Tallas: {tallas.join(", ")}</p>;
 }
 
 /* ── TARJETA DE PRODUCTO (grid principal) ───────────── */
@@ -630,8 +700,9 @@ function TarjetaCatalogo({ p, onClick }) {
       <div style={{ display: "flex", alignItems: "baseline", gap: 6, marginTop: 4, flexWrap: "wrap" }}>
         {enOferta && <span className="producto__precio--antes">{fmt(p.precioVenta)}</span>}
         <span className={enOferta ? "producto__precio producto__precio--oferta" : "producto__precio"}>{fmt(enOferta ? p.precioOferta : p.precioVenta)}</span>
-        {enOferta && <span style={{ fontSize: 10, fontWeight: 700, color: "var(--action)", background: "var(--bg-alt)", padding: "2px 6px", borderRadius: "var(--r-chip)" }}>-{porcentajeDescuento(p)}%</span>}
+        {enOferta && <span style={{ fontSize: 12, fontWeight: 700, color: "var(--action)", background: "var(--bg-alt)", padding: "2px 6px", borderRadius: "var(--r-chip)" }}>-{porcentajeDescuento(p)}%</span>}
       </div>
+      <TallasTarjeta p={p} />
     </div>
   );
 }
@@ -680,7 +751,8 @@ function TarjetaEditorial({ p, onClick, mostrarNombre = false, mostrarContador =
       {mostrarNombre && (
         <p className="producto__nombre" style={{ lineHeight: 1.3, display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>{nombreDe(p)}</p>
       )}
-      <p className="producto__precio" style={{ margin: "var(--sp-1) 0 0" }}><PrecioConOferta p={p} fontSize={15} colorBase="var(--c-vino)" compacto mostrarContador={mostrarContador} /></p>
+      <p className="producto__precio" style={{ margin: "var(--sp-1) 0 0" }}><PrecioConOferta p={p} fontSize={17} colorBase="var(--c-vino)" compacto mostrarContador={mostrarContador} /></p>
+      <TallasTarjeta p={p} />
     </div>
   );
 }
@@ -751,7 +823,7 @@ function BotonWhatsappFlotante() {
   return (
     <div onClick={() => window.open(waLink("Hola Curvy Vup! 💕 Quiero ver el catálogo de ropa plus size"), "_blank")}
       style={{ position: "fixed", bottom: "calc(24px + env(safe-area-inset-bottom, 0px))", right: 20, zIndex: 9998, cursor: "pointer", display: "flex", flexDirection: "column", alignItems: "center", gap: 6, opacity: visible ? 1 : 0, transform: visible ? "scale(1)" : "scale(0)", transition: "all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1)" }}>
-      <div style={{ background: "#fff", borderRadius: "12px 12px 4px 12px", padding: "6px 12px", fontSize: 11, fontWeight: 600, color: "#1a1a1a", boxShadow: "0 2px 12px rgba(0,0,0,0.15)", whiteSpace: "nowrap", animation: "bounce-wa 2s infinite" }}>💬 ¿Necesitas ayuda?</div>
+      <div style={{ background: "#fff", borderRadius: "12px 12px 4px 12px", padding: "6px 12px", fontSize: 14, fontWeight: 600, color: "#1a1a1a", boxShadow: "0 2px 12px rgba(0,0,0,0.15)", whiteSpace: "nowrap", animation: "bounce-wa 2s infinite" }}>💬 ¿Necesitas ayuda?</div>
       <div style={{ position: "relative" }}>
         <div style={{ position: "absolute", inset: 0, borderRadius: "50%", background: "rgba(37,211,102,0.3)", animation: "pulse-wa 2s infinite" }} />
         <div style={{ width: 56, height: 56, borderRadius: "50%", background: "#25D366", display: "flex", alignItems: "center", justifyContent: "center", boxShadow: "0 4px 20px rgba(37,211,102,0.4)", position: "relative" }}>
@@ -766,9 +838,9 @@ function BotonWhatsappFlotante() {
 function SeccionColapsable({ id, titulo, abierta, onToggle, children }) {
   return (
     <div style={{ borderBottom: "1px solid #EEE", padding: "18px 0" }}>
-      <button onClick={() => onToggle(id)} style={{ width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", background: "none", border: "none", padding: 0, cursor: "pointer", fontSize: 12, fontWeight: 700, letterSpacing: 1, color: "#1a1a1a", textTransform: "uppercase", fontFamily: "'DM Sans', sans-serif" }}>
+      <button onClick={() => onToggle(id)} style={{ width: "100%", display: "flex", justifyContent: "space-between", alignItems: "center", background: "none", border: "none", padding: 0, cursor: "pointer", minHeight: 44, fontSize: 14, fontWeight: 700, letterSpacing: 0.5, color: "#1a1a1a", textTransform: "uppercase", fontFamily: "'DM Sans', sans-serif" }}>
         {titulo}
-        <span style={{ fontSize: 16, fontWeight: 400, color: "#999" }}>{abierta ? "−" : "+"}</span>
+        <span style={{ fontSize: 20, fontWeight: 400, color: "#999" }}>{abierta ? "−" : "+"}</span>
       </button>
       {abierta && <div style={{ marginTop: 14 }}>{children}</div>}
     </div>
@@ -786,7 +858,7 @@ function PanelFiltros({ categoriasFS, categoriaActiva, setCategoriaActiva, talla
         <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
           {TALLAS_FILTRO.map((t) => {
             const activo = tallasActivas.includes(t);
-            return <button key={t} onClick={() => toggleTalla(t)} style={{ padding: "6px 12px", borderRadius: 4, border: activo ? "1px solid #1a1a1a" : "1px solid #DDD", background: activo ? "#1a1a1a" : "#fff", color: activo ? "#fff" : "#333", fontSize: 12, cursor: "pointer", fontFamily: "'DM Sans', sans-serif" }}>{t}</button>;
+            return <button key={t} onClick={() => toggleTalla(t)} style={{ minWidth: 44, minHeight: 44, padding: "6px 12px", borderRadius: 4, border: activo ? "1px solid #1a1a1a" : "1px solid #DDD", background: activo ? "#1a1a1a" : "#fff", color: activo ? "#fff" : "#333", fontSize: 15, cursor: "pointer", fontFamily: "'DM Sans', sans-serif" }}>{t}</button>;
           })}
         </div>
       </SeccionColapsable>
@@ -794,24 +866,24 @@ function PanelFiltros({ categoriasFS, categoriaActiva, setCategoriaActiva, talla
       <SeccionColapsable id="precio" titulo="Precio" abierta={abiertas.precio} onToggle={onToggle}>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <input type="number" min="0" placeholder="Mín" value={precioMin} onChange={(e) => setPrecioMin(e.target.value)}
-            style={{ width: 0, flex: 1, padding: "7px 8px", border: "1px solid #DDD", borderRadius: 4, fontSize: 12, fontFamily: "'DM Sans', sans-serif", outline: "none" }} />
+            style={{ width: 0, flex: 1, minHeight: 44, padding: "7px 10px", border: "1px solid #DDD", borderRadius: 4, fontSize: 16, fontFamily: "'DM Sans', sans-serif", outline: "none" }} />
           <span style={{ color: "#999" }}>–</span>
           <input type="number" min="0" placeholder="Máx" value={precioMax} onChange={(e) => setPrecioMax(e.target.value)}
-            style={{ width: 0, flex: 1, padding: "7px 8px", border: "1px solid #DDD", borderRadius: 4, fontSize: 12, fontFamily: "'DM Sans', sans-serif", outline: "none" }} />
+            style={{ width: 0, flex: 1, minHeight: 44, padding: "7px 10px", border: "1px solid #DDD", borderRadius: 4, fontSize: 16, fontFamily: "'DM Sans', sans-serif", outline: "none" }} />
         </div>
       </SeccionColapsable>
 
       <SeccionColapsable id="categoria" titulo="Categoría" abierta={abiertas.categoria} onToggle={onToggle}>
-        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
           {categorias.map((c) => {
             const activo = c.id === "todas" ? categoriaActiva === "todas" : categoriaActiva.toLowerCase() === c.id.toLowerCase();
-            return <button key={c.id} onClick={() => setCategoriaActiva(c.id)} style={{ textAlign: "left", background: "none", border: "none", padding: 0, cursor: "pointer", fontSize: 13, fontWeight: activo ? 700 : 400, color: activo ? "#C2185B" : "#333", fontFamily: "'DM Sans', sans-serif" }}>{c.label}</button>;
+            return <button key={c.id} onClick={() => setCategoriaActiva(c.id)} style={{ textAlign: "left", background: "none", border: "none", padding: 0, minHeight: 40, cursor: "pointer", fontSize: 16, fontWeight: activo ? 700 : 400, color: activo ? "#C2185B" : "#333", fontFamily: "'DM Sans', sans-serif" }}>{c.label}</button>;
           })}
         </div>
       </SeccionColapsable>
 
       {hayFiltrosActivos && (
-        <button onClick={limpiarFiltros} style={{ marginTop: 16, background: "none", border: "none", padding: 0, color: "#C2185B", fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "'DM Sans', sans-serif" }}>
+        <button onClick={limpiarFiltros} style={{ marginTop: 16, background: "none", border: "none", padding: 0, minHeight: 44, color: "#C2185B", fontSize: 15, fontWeight: 700, cursor: "pointer", fontFamily: "'DM Sans', sans-serif" }}>
           × Limpiar filtros
         </button>
       )}
@@ -843,14 +915,14 @@ function GuiaTallas({ tallasDisp, prenda, onCerrar }) {
         <div style={{ width: 40, height: 4, background: "#E0E0E0", borderRadius: 2, margin: "12px auto 20px" }} />
         <div style={{ textAlign: "center", padding: "0 24px 20px", borderBottom: "2px solid #FCE4EC" }}>
           <h2 style={{ fontSize: 20, fontWeight: 800, color: "var(--c-vino)", margin: "0 0 4px" }}>Guía de Tallas</h2>
-          <p style={{ fontSize: 12, color: "#999", margin: 0 }}>{esPlus ? "Tallas Plus Size · XL al 4XL" : "Tallas Estándar · XS al XL"}</p>
+          <p style={{ fontSize: 14, color: "#888", margin: 0 }}>{esPlus ? "Tallas Plus Size · XL al 4XL" : "Tallas Estándar · XS al XL"}</p>
         </div>
         <div style={{ padding: "20px 24px" }}>
-          <p style={{ fontSize: 13, color: "#555", marginBottom: 16, lineHeight: 1.5, background: "#FFF5F7", padding: "12px 16px", borderRadius: 12, borderLeft: "3px solid #C2185B" }}>
+          <p style={{ fontSize: 15, color: "#555", marginBottom: 16, lineHeight: 1.5, background: "#FFF5F7", padding: "12px 16px", borderRadius: 12, borderLeft: "3px solid #C2185B" }}>
             💡 {esPlus ? "Mide el contorno de tu busto, cintura y cadera con una cinta métrica. Elige la talla donde más de tus medidas coincidan." : "Mide el contorno de tu busto, cintura y cadera. Si estás entre dos tallas, elige la talla mayor."}
           </p>
           <div style={{ overflowX: "auto" }}>
-            <table className="guia-tallas-tabla" style={{ width: "100%", borderCollapse: "collapse", fontSize: 13 }}>
+            <table className="guia-tallas-tabla" style={{ width: "100%", borderCollapse: "collapse", fontSize: 15 }}>
               <thead>
                 <tr style={{ background: "linear-gradient(135deg, var(--c-vino), #C2185B)", color: "white" }}>
                   <th style={{ padding: "12px 8px 12px 16px", textAlign: "left", borderRadius: "12px 0 0 0" }}>Medida</th>
@@ -860,25 +932,25 @@ function GuiaTallas({ tallasDisp, prenda, onCerrar }) {
               <tbody>
                 {tabla.filas.map((f, i) => (
                   <tr key={i} style={{ background: i % 2 === 0 ? "#FFF5F7" : "white" }}>
-                    <td style={{ padding: "12px 8px 12px 16px", fontWeight: 700, color: "var(--c-vino)", fontSize: 12 }}>{f.medida}</td>
+                    <td style={{ padding: "12px 8px 12px 16px", fontWeight: 700, color: "var(--c-vino)", fontSize: 14 }}>{f.medida}</td>
                     {f.valores.map((v, j) => <td key={j} style={{ padding: "12px 8px", textAlign: "center", color: "#444" }}>{v}</td>)}
                   </tr>
                 ))}
                 <tr style={{ background: "#FCE4EC" }}>
-                  <td style={{ padding: "12px 8px 12px 16px", fontWeight: 700, color: "var(--c-vino)", fontSize: 12 }}>{tabla.extra.medida}</td>
-                  {tabla.extra.valores.map((v, j) => <td key={j} style={{ padding: "12px 8px", textAlign: "center", color: "var(--c-vino)", fontWeight: 600, fontSize: 11 }}>{v}</td>)}
+                  <td style={{ padding: "12px 8px 12px 16px", fontWeight: 700, color: "var(--c-vino)", fontSize: 14 }}>{tabla.extra.medida}</td>
+                  {tabla.extra.valores.map((v, j) => <td key={j} style={{ padding: "12px 8px", textAlign: "center", color: "var(--c-vino)", fontWeight: 600, fontSize: 13 }}>{v}</td>)}
                 </tr>
               </tbody>
             </table>
           </div>
-          <p style={{ fontSize: 11, color: "#999", margin: "12px 0 0", lineHeight: 1.5 }}>
+          <p style={{ fontSize: 14, color: "#888", margin: "12px 0 0", lineHeight: 1.5 }}>
             El peso es referencial — dos personas con el mismo peso pueden usar tallas distintas según su contextura. Prioriza las medidas de busto, cintura y cadera.
           </p>
           <div style={{ marginTop: 20, background: "linear-gradient(135deg, var(--c-vino), #C2185B)", borderRadius: 14, padding: 16, color: "white", textAlign: "center" }}>
-            <p style={{ fontSize: 13, margin: "0 0 8px", fontWeight: 700 }}>¿Dudas con tu talla? 💕</p>
-            <a href={waLink(textoAyudaTalla)} target="_blank" rel="noopener noreferrer" style={{ color: "white", fontSize: 12, fontWeight: 600, textDecoration: "underline" }}>Escríbenos y te ayudamos a elegir ✨</a>
+            <p style={{ fontSize: 16, margin: "0 0 8px", fontWeight: 700 }}>¿Dudas con tu talla? 💕</p>
+            <a href={waLink(textoAyudaTalla)} target="_blank" rel="noopener noreferrer" style={{ color: "white", fontSize: 15, fontWeight: 600, textDecoration: "underline", display: "inline-block", padding: "10px 0" }}>Escríbenos y te ayudamos a elegir ✨</a>
           </div>
-          <button onClick={onCerrar} style={{ width: "100%", marginTop: 16, padding: 14, background: "#F5F5F5", border: "none", borderRadius: 16, fontSize: 14, fontWeight: 700, color: "#666", cursor: "pointer" }}>Cerrar</button>
+          <button onClick={onCerrar} style={{ width: "100%", marginTop: 16, padding: 14, minHeight: 48, background: "#F5F5F5", border: "none", borderRadius: 16, fontSize: 16, fontWeight: 700, color: "#555", cursor: "pointer" }}>Cerrar</button>
         </div>
       </div>
       <style>{`
@@ -910,18 +982,18 @@ function SobreEstaPrenda({ prenda }) {
       </div>
       {lista.length > 0 && (
         <div style={{ marginBottom: 20 }}>
-          <p style={{ fontSize: 11, fontWeight: 700, color: "#999", margin: "0 0 14px", textTransform: "uppercase", letterSpacing: "1.5px" }}>🏷️ Características destacadas</p>
+          <p style={{ fontSize: 13, fontWeight: 700, color: "#888", margin: "0 0 14px", textTransform: "uppercase", letterSpacing: "0.5px" }}>🏷️ Características destacadas</p>
           <div style={{ display: "flex", flexDirection: "column", overflow: "hidden" }}>
             {visibles.map((linea, i) => (
               <div key={i} style={{ display: "flex", alignItems: "flex-start", gap: 12, padding: "11px 0", borderBottom: i < visibles.length - 1 ? "1px solid #FFF5F7" : "none", animation: "aparecer2 0.3s ease forwards", animationDelay: `${i * 0.05}s`, opacity: 0 }}>
                 <div style={{ width: 8, height: 8, borderRadius: "50%", background: "linear-gradient(135deg, var(--c-vino), #C2185B)", flexShrink: 0, marginTop: 5, boxShadow: "0 2px 6px rgba(194,24,91,0.3)" }} />
-                <span style={{ fontSize: 14, color: "#444", lineHeight: 1.6 }}>{linea.trim()}</span>
+                <span style={{ fontSize: 16, color: "#444", lineHeight: 1.6 }}>{linea.trim()}</span>
               </div>
             ))}
           </div>
           {!verTodas && hayMas && <div style={{ height: 40, marginTop: -40, background: "linear-gradient(to bottom, transparent, white)", pointerEvents: "none", position: "relative", zIndex: 1 }} />}
           {hayMas && (
-            <button onClick={() => setVerTodas((v) => !v)} style={{ display: "flex", alignItems: "center", gap: 6, background: "none", border: "none", color: "#C2185B", fontSize: 13, fontWeight: 700, cursor: "pointer", padding: "8px 0 0", marginTop: 4, fontFamily: "inherit" }}>
+            <button onClick={() => setVerTodas((v) => !v)} style={{ display: "flex", alignItems: "center", gap: 6, background: "none", border: "none", color: "#C2185B", fontSize: 15, fontWeight: 700, cursor: "pointer", padding: "8px 0 0", minHeight: 44, marginTop: 4, fontFamily: "inherit" }}>
               {verTodas ? "Ver menos" : `Ver las ${lista.length - 3} características restantes`}
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C2185B" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                 <polyline points={verTodas ? "18 15 12 9 6 15" : "6 9 12 15 18 9"} />
@@ -934,7 +1006,7 @@ function SobreEstaPrenda({ prenda }) {
       {prenda.nombre && prenda.descripcion && (
         <div style={{ background: "#FFF5F7", borderRadius: 14, padding: "16px 20px", borderLeft: "3px solid #C2185B" }}>
           <p style={{ fontSize: 12, fontWeight: 700, color: "var(--c-vino)", margin: "0 0 8px", textTransform: "uppercase", letterSpacing: 1, display: "flex", alignItems: "center", gap: 6 }}>📝 Descripción</p>
-          <p style={{ fontSize: 14, color: "#555", lineHeight: 1.8, margin: 0, whiteSpace: "pre-line" }}>{prenda.descripcion}</p>
+          <p style={{ fontSize: 16, color: "#555", lineHeight: 1.7, margin: 0, whiteSpace: "pre-line" }}>{prenda.descripcion}</p>
         </div>
       )}
     </div>
@@ -1001,17 +1073,17 @@ function ResenasProducto({ prendaId }) {
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
           <span style={{ fontSize: 20 }}>💬</span>
           <h2 style={{ fontSize: 18, fontWeight: 800, color: "#1a1a1a", margin: 0 }}>Reseñas de clientas</h2>
-          {resenas.length > 0 && <span style={{ fontSize: 13, color: "#999", fontWeight: 600 }}>({resenas.length})</span>}
+          {resenas.length > 0 && <span style={{ fontSize: 14, color: "#888", fontWeight: 600 }}>({resenas.length})</span>}
         </div>
         {resenas.length > 0 && !formAbierto && (
-          <button onClick={() => setFormAbierto(true)} style={{ background: "#FCE4EC", border: "1px solid #F48FB1", color: "var(--c-vino)", fontSize: 12, fontWeight: 700, padding: "8px 16px", borderRadius: 20, cursor: "pointer" }}>Escribir reseña</button>
+          <button onClick={() => setFormAbierto(true)} style={{ background: "#FCE4EC", border: "1px solid #F48FB1", color: "var(--c-vino)", fontSize: 15, fontWeight: 700, padding: "8px 16px", minHeight: 44, borderRadius: 22, cursor: "pointer" }}>Escribir reseña</button>
         )}
       </div>
 
       {resenas.length > 0 && (
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 20 }}>
           <Estrellas valor={Math.round(promedio)} />
-          <span style={{ fontSize: 13, color: "#666", fontWeight: 600 }}>{promedio.toFixed(1)} de 5</span>
+          <span style={{ fontSize: 15, color: "#666", fontWeight: 600 }}>{promedio.toFixed(1)} de 5</span>
         </div>
       )}
 
@@ -1019,27 +1091,27 @@ function ResenasProducto({ prendaId }) {
         <div style={{ textAlign: "center", padding: "24px 12px" }}>
           <p style={{ fontSize: 32, margin: "0 0 8px" }}>🌸</p>
           <p style={{ fontSize: 15, fontWeight: 700, color: "#333", margin: "0 0 4px" }}>Aún no hay reseñas para esta prenda</p>
-          <p style={{ fontSize: 13, color: "#999", margin: "0 0 18px" }}>Sé la primera en dejar tu reseña</p>
-          <button onClick={() => setFormAbierto(true)} style={{ background: "#C2185B", border: "none", color: "white", fontSize: 13, fontWeight: 700, padding: "10px 22px", borderRadius: 20, cursor: "pointer" }}>Escribir reseña</button>
+          <p style={{ fontSize: 15, color: "#888", margin: "0 0 18px" }}>Sé la primera en dejar tu reseña</p>
+          <button onClick={() => setFormAbierto(true)} style={{ background: "#C2185B", border: "none", color: "white", fontSize: 16, fontWeight: 700, padding: "10px 22px", minHeight: 48, borderRadius: 24, cursor: "pointer" }}>Escribir reseña</button>
         </div>
       )}
 
       {formAbierto && (
         <form onSubmit={enviar} style={{ background: "#FFF5F7", borderRadius: 14, padding: 20, marginBottom: resenas.length > 0 ? 20 : 0, display: "flex", flexDirection: "column", gap: 12 }}>
           <div>
-            <p style={{ fontSize: 12, fontWeight: 700, color: "var(--c-vino)", margin: "0 0 6px" }}>Tu calificación</p>
+            <p style={{ fontSize: 14, fontWeight: 700, color: "var(--c-vino)", margin: "0 0 6px" }}>Tu calificación</p>
             <Estrellas valor={estrellas} onChange={setEstrellas} size={24} />
           </div>
           <input value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Tu nombre" maxLength={40}
-            style={{ padding: "10px 14px", borderRadius: 10, border: "1px solid #F3C9DC", fontSize: 14, fontFamily: "inherit" }} />
+            style={{ padding: "10px 14px", minHeight: 44, borderRadius: 10, border: "1px solid #F3C9DC", fontSize: 16, fontFamily: "inherit" }} />
           <textarea value={texto} onChange={(e) => setTexto(e.target.value)} placeholder="Cuéntanos qué te pareció la prenda" maxLength={500} rows={3}
-            style={{ padding: "10px 14px", borderRadius: 10, border: "1px solid #F3C9DC", fontSize: 14, fontFamily: "inherit", resize: "vertical" }} />
+            style={{ padding: "10px 14px", borderRadius: 10, border: "1px solid #F3C9DC", fontSize: 16, fontFamily: "inherit", resize: "vertical" }} />
           <div style={{ display: "flex", gap: 10 }}>
             <button type="submit" disabled={enviando || !nombre.trim() || !texto.trim() || estrellas === 0}
-              style={{ background: "#C2185B", border: "none", color: "white", fontSize: 13, fontWeight: 700, padding: "10px 22px", borderRadius: 20, cursor: enviando ? "default" : "pointer", opacity: enviando || !nombre.trim() || !texto.trim() || estrellas === 0 ? 0.5 : 1 }}>
+              style={{ background: "#C2185B", border: "none", color: "white", fontSize: 16, fontWeight: 700, padding: "10px 22px", minHeight: 48, borderRadius: 24, cursor: enviando ? "default" : "pointer", opacity: enviando || !nombre.trim() || !texto.trim() || estrellas === 0 ? 0.5 : 1 }}>
               {enviando ? "Enviando..." : "Publicar reseña"}
             </button>
-            <button type="button" onClick={() => setFormAbierto(false)} style={{ background: "none", border: "none", color: "#999", fontSize: 13, fontWeight: 600, cursor: "pointer" }}>Cancelar</button>
+            <button type="button" onClick={() => setFormAbierto(false)} style={{ background: "none", border: "none", color: "#888", fontSize: 15, fontWeight: 600, minHeight: 48, cursor: "pointer" }}>Cancelar</button>
           </div>
         </form>
       )}
@@ -1049,10 +1121,10 @@ function ResenasProducto({ prendaId }) {
           {resenas.map((r) => (
             <div key={r.id} style={{ borderBottom: "1px solid #FFF5F7", paddingBottom: 16 }}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
-                <span style={{ fontSize: 14, fontWeight: 700, color: "#333" }}>{r.nombre}</span>
+                <span style={{ fontSize: 15, fontWeight: 700, color: "#333" }}>{r.nombre}</span>
                 <Estrellas valor={Number(r.estrellas) || 0} />
               </div>
-              <p style={{ fontSize: 14, color: "#555", lineHeight: 1.6, margin: 0 }}>{r.texto}</p>
+              <p style={{ fontSize: 16, color: "#555", lineHeight: 1.6, margin: 0 }}>{r.texto}</p>
             </div>
           ))}
         </div>
@@ -1090,7 +1162,7 @@ function ImagenPrincipalZoom({ src, alt, onClick }) {
       style={{ position: "relative", width: "100%", overflow: "hidden", cursor: "zoom-in" }}>
       <img src={src} alt={alt} style={{ width: "100%", height: "auto", maxHeight: "72vh", objectFit: "contain", objectPosition: "center top", display: "block", transform: activo ? "scale(2.2)" : "scale(1)", transformOrigin: `${pos.x}% ${pos.y}%`, transition: activo ? "none" : "transform 0.2s ease" }} />
       {soportaHover.current && !activo && (
-        <span style={{ position: "absolute", top: 12, right: 12, background: "rgba(0,0,0,0.55)", color: "#fff", fontSize: 11, fontWeight: 600, padding: "5px 10px", borderRadius: 20, display: "flex", alignItems: "center", gap: 5, pointerEvents: "none" }}>🔍 Pasa el mouse para ver de cerca</span>
+        <span style={{ position: "absolute", top: 12, right: 12, background: "rgba(0,0,0,0.55)", color: "#fff", fontSize: 13, fontWeight: 600, padding: "6px 12px", borderRadius: 20, display: "flex", alignItems: "center", gap: 5, pointerEvents: "none" }}>🔍 Pasa el mouse para ver de cerca</span>
       )}
     </div>
   );
@@ -1148,9 +1220,10 @@ function DetalleProducto({ prenda, onVolver, onCargarProducto, todasLasPrendas }
   const stock = Number(prenda.stock || 0);
 
   return (
-    <div style={{ minHeight: "100vh", background: "#FFFBFC", fontFamily: "'DM Sans', sans-serif" }}>
+    <div className="cv-legible" style={{ minHeight: "100vh", background: "#FFFBFC", fontFamily: "'DM Sans', sans-serif" }}>
+      <style>{CSS_LEGIBLE}</style>
       <header style={{ position: "sticky", top: 0, zIndex: 100, background: "white", borderBottom: "1px solid #F5E6EE", padding: "12px 20px", display: "flex", alignItems: "center", justifyContent: "space-between", boxShadow: "0 2px 8px rgba(139,26,77,0.06)" }}>
-        <button onClick={onVolver} style={{ display: "flex", alignItems: "center", gap: 6, background: "none", border: "none", color: "var(--c-vino)", fontSize: 14, fontWeight: 700, cursor: "pointer" }}>← Volver</button>
+        <button onClick={onVolver} style={{ display: "flex", alignItems: "center", gap: 6, background: "none", border: "none", color: "var(--c-vino)", fontSize: 16, fontWeight: 700, cursor: "pointer", minHeight: 44, padding: "0 4px" }}>← Volver</button>
         <span style={{ fontFamily: "'Playfair Display', serif", fontSize: 22, color: "var(--c-vino)", fontStyle: "italic", fontWeight: 700 }}>Curvy Vup</span>
         <div style={{ width: 80 }} />
       </header>
@@ -1172,9 +1245,9 @@ function DetalleProducto({ prenda, onVolver, onCargarProducto, todasLasPrendas }
               ) : <div style={{ height: 300, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 48 }}>🪡</div>}
               {imagenes.length > 1 && (
                 <>
-                  <button className="flecha-mobile" onClick={() => setIndiceImg((i) => (i === 0 ? imagenes.length - 1 : i - 1))} style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", width: 36, height: 36, borderRadius: "50%", background: "rgba(255,255,255,0.92)", border: "none", fontSize: 18, cursor: "pointer", boxShadow: "0 2px 8px rgba(0,0,0,0.15)", display: "flex", alignItems: "center", justifyContent: "center" }}>‹</button>
-                  <button className="flecha-mobile" onClick={() => setIndiceImg((i) => (i === imagenes.length - 1 ? 0 : i + 1))} style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", width: 36, height: 36, borderRadius: "50%", background: "rgba(255,255,255,0.92)", border: "none", fontSize: 18, cursor: "pointer", boxShadow: "0 2px 8px rgba(0,0,0,0.15)", display: "flex", alignItems: "center", justifyContent: "center" }}>›</button>
-                  <div className="contador-mobile" style={{ position: "absolute", bottom: 12, right: 12, background: "rgba(0,0,0,0.5)", color: "white", fontSize: 12, fontWeight: 600, padding: "4px 10px", borderRadius: 12 }}>{indiceImg + 1} / {imagenes.length}</div>
+                  <button className="flecha-mobile" aria-label="Foto anterior" onClick={() => setIndiceImg((i) => (i === 0 ? imagenes.length - 1 : i - 1))} style={{ position: "absolute", left: 10, top: "50%", transform: "translateY(-50%)", width: 44, height: 44, borderRadius: "50%", background: "rgba(255,255,255,0.92)", border: "none", fontSize: 24, cursor: "pointer", boxShadow: "0 2px 8px rgba(0,0,0,0.15)", display: "flex", alignItems: "center", justifyContent: "center" }}>‹</button>
+                  <button className="flecha-mobile" aria-label="Foto siguiente" onClick={() => setIndiceImg((i) => (i === imagenes.length - 1 ? 0 : i + 1))} style={{ position: "absolute", right: 10, top: "50%", transform: "translateY(-50%)", width: 44, height: 44, borderRadius: "50%", background: "rgba(255,255,255,0.92)", border: "none", fontSize: 24, cursor: "pointer", boxShadow: "0 2px 8px rgba(0,0,0,0.15)", display: "flex", alignItems: "center", justifyContent: "center" }}>›</button>
+                  <div className="contador-mobile" style={{ position: "absolute", bottom: 12, right: 12, background: "rgba(0,0,0,0.5)", color: "white", fontSize: 13, fontWeight: 600, padding: "4px 10px", borderRadius: 12 }}>{indiceImg + 1} / {imagenes.length}</div>
                 </>
               )}
             </div>
@@ -1191,10 +1264,10 @@ function DetalleProducto({ prenda, onVolver, onCargarProducto, todasLasPrendas }
 
           <div className="info-producto">
             <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginBottom: 12 }}>
-              <span style={{ color: "#C2185B", fontSize: 11, fontWeight: 700, textTransform: "uppercase", letterSpacing: "1.5px" }}>{prenda.categoria}</span>
+              <span style={{ color: "#C2185B", fontSize: 13, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.5px" }}>{prenda.categoria}</span>
               <span style={{ color: "#ddd", fontSize: 16 }}>|</span>
-              <span style={{ color: "#aaa", fontSize: 12 }}>Ref: {prenda.codigo}</span>
-              {stock <= 2 && stock > 0 && <span style={{ background: "#FCE4EC", color: "#C2185B", fontSize: 10, fontWeight: 800, padding: "3px 10px", borderRadius: 20, border: "1px solid #F48FB1" }}>⚠️ ÚLTIMA(S) UNIDAD(ES)</span>}
+              <span style={{ color: "#888", fontSize: 13 }}>Ref: {prenda.codigo}</span>
+              {stock <= 2 && stock > 0 && <span style={{ background: "#FCE4EC", color: "#C2185B", fontSize: 12, fontWeight: 800, padding: "3px 10px", borderRadius: 20, border: "1px solid #F48FB1" }}>⚠️ ÚLTIMA(S) UNIDAD(ES)</span>}
             </div>
             <h1 style={{ fontSize: 24, fontWeight: 800, color: "#1a1a1a", lineHeight: 1.25, margin: "0 0 20px" }}>{nombreDe(prenda)}</h1>
             <div style={{ paddingBottom: 20, marginBottom: 20, borderBottom: "1px solid #F5E6EE" }}>
@@ -1203,13 +1276,13 @@ function DetalleProducto({ prenda, onVolver, onCargarProducto, todasLasPrendas }
 
             {tallasDisp.length > 0 && (
               <div style={{ marginBottom: 24 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 12 }}>
-                  <p style={{ fontSize: 14, fontWeight: 700, color: "#1a1a1a", margin: 0 }}>Talla: <span style={{ color: "#C2185B", fontWeight: 800 }}>{tallaSel}</span></p>
-                  <button onClick={() => setGuiaAbierta(true)} style={{ background: "none", border: "1px solid #F5E6EE", borderRadius: 20, padding: "5px 12px", fontSize: 11, color: "#C2185B", fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", gap: 4 }}>📏 Guía de tallas</button>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: 10, marginBottom: 12 }}>
+                  <p style={{ fontSize: 16, fontWeight: 700, color: "#1a1a1a", margin: 0 }}>Talla: <span style={{ color: "#C2185B", fontWeight: 800 }}>{tallaSel}</span></p>
+                  <button onClick={() => setGuiaAbierta(true)} style={{ background: "#FFF5F7", border: "2px solid #F48FB1", borderRadius: 24, padding: "8px 16px", minHeight: 44, fontSize: 15, color: "#C2185B", fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", gap: 6, fontFamily: "inherit" }}>📏 ¿Cuál es mi talla?</button>
                 </div>
                 <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                   {tallasDisp.map((t) => (
-                    <button key={t} onClick={() => setTallaSel(t)} style={{ minWidth: 56, padding: "10px 16px", borderRadius: 50, border: tallaSel === t ? "2px solid #C2185B" : "2px solid #E0E0E0", background: tallaSel === t ? "#FCE4EC" : "white", color: tallaSel === t ? "#C2185B" : "#555", fontWeight: 700, fontSize: 14, cursor: "pointer", transition: "all 0.2s ease", fontFamily: "inherit" }}>{t}</button>
+                    <button key={t} onClick={() => setTallaSel(t)} style={{ minWidth: 56, minHeight: 48, padding: "10px 16px", borderRadius: 50, border: tallaSel === t ? "2px solid #C2185B" : "2px solid #E0E0E0", background: tallaSel === t ? "#FCE4EC" : "white", color: tallaSel === t ? "#C2185B" : "#555", fontWeight: 700, fontSize: 16, cursor: "pointer", transition: "all 0.2s ease", fontFamily: "inherit" }}>{t}</button>
                   ))}
                 </div>
               </div>
@@ -1217,12 +1290,12 @@ function DetalleProducto({ prenda, onVolver, onCargarProducto, todasLasPrendas }
 
             <div style={{ display: "flex", flexDirection: "column", gap: 12, marginBottom: 24 }}>
               <a href={`${base}&text=${textoPedido}`} target="_blank" rel="noopener noreferrer"
-                style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10, padding: 16, background: "linear-gradient(135deg, var(--c-vino), #C2185B)", color: "white", borderRadius: 16, fontSize: 16, fontWeight: 800, textDecoration: "none", boxShadow: "0 6px 20px rgba(194,24,91,0.3)" }}>
-                <WhatsappIcon size={20} /> Realizar Pedido
+                style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 10, padding: 16, minHeight: 56, background: "linear-gradient(135deg, var(--c-vino), #C2185B)", color: "white", borderRadius: 16, fontSize: 18, fontWeight: 800, textDecoration: "none", boxShadow: "0 6px 20px rgba(194,24,91,0.3)" }}>
+                <WhatsappIcon size={22} /> Pedir por WhatsApp
               </a>
               <a href={`${base}&text=${textoAyuda}`} target="_blank" rel="noopener noreferrer"
-                style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, padding: 14, background: "white", color: "#128C7E", border: "2px solid #25D366", borderRadius: 16, fontSize: 14, fontWeight: 700, textDecoration: "none" }}>
-                NECESITO AYUDA CON MI COMPRA
+                style={{ display: "flex", alignItems: "center", justifyContent: "center", gap: 8, padding: 14, minHeight: 48, background: "white", color: "#128C7E", border: "2px solid #25D366", borderRadius: 16, fontSize: 16, fontWeight: 700, textDecoration: "none", textAlign: "center" }}>
+                Necesito ayuda con mi compra
               </a>
             </div>
 
@@ -1232,8 +1305,8 @@ function DetalleProducto({ prenda, onVolver, onCargarProducto, todasLasPrendas }
                 .garantias-grid { gap: 8px; }
                 .garantias-item { padding: 10px !important; gap: 8px !important; }
                 .garantias-icono { width: 30px !important; height: 30px !important; font-size: 15px !important; }
-                .garantias-titulo { font-size: 11px !important; }
-                .garantias-desc { font-size: 10px !important; }
+                .garantias-titulo { font-size: 14px !important; }
+                .garantias-desc { font-size: 14px !important; }
               }
             `}</style>
             <div className="garantias-grid">
@@ -1241,13 +1314,13 @@ function DetalleProducto({ prenda, onVolver, onCargarProducto, todasLasPrendas }
                 { icono: "🚚", titulo: "Envíos", desc: "A toda Colombia" },
                 { icono: "🔄", titulo: "Cambios", desc: "5 días hábiles" },
                 { icono: "📏", titulo: "Tallas", desc: "S a 4XL", onClick: () => setGuiaAbierta(true) },
-                { icono: "🎧", titulo: "Atención", desc: "Personalizada 24/7" },
+                { icono: "🎧", titulo: "Atención", desc: "Personalizada por WhatsApp" },
               ].map((it) => (
                 <div key={it.titulo} onClick={it.onClick} className="garantias-item" style={{ display: "flex", alignItems: "flex-start", gap: 12, background: "#FFFBFC", border: "1px solid #F5E6EE", borderRadius: 14, padding: 14, cursor: it.onClick ? "pointer" : "default" }}>
                   <div className="garantias-icono" style={{ width: 36, height: 36, background: "linear-gradient(135deg, #FCE4EC, #F8BBD0)", borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, flexShrink: 0 }}>{it.icono}</div>
                   <div>
-                    <p className="garantias-titulo" style={{ fontSize: 12, fontWeight: 800, color: "#1a1a1a", margin: "0 0 3px", textTransform: "uppercase", letterSpacing: "0.5px" }}>{it.titulo}</p>
-                    <p className="garantias-desc" style={{ fontSize: 11, color: "#666", margin: 0, lineHeight: 1.4 }}>{it.desc}</p>
+                    <p className="garantias-titulo" style={{ fontSize: 15, fontWeight: 800, color: "#1a1a1a", margin: "0 0 3px" }}>{it.titulo}</p>
+                    <p className="garantias-desc" style={{ fontSize: 14, color: "#555", margin: 0, lineHeight: 1.4 }}>{it.desc}</p>
                   </div>
                 </div>
               ))}
@@ -1261,10 +1334,10 @@ function DetalleProducto({ prenda, onVolver, onCargarProducto, todasLasPrendas }
 
         <div style={{ background: "linear-gradient(135deg, var(--c-vino), #C2185B)", borderRadius: 20, padding: "24px 32px", marginTop: 32, display: "flex", alignItems: "center", justifyContent: "space-between", gap: 16, flexWrap: "wrap" }}>
           <div>
-            <p style={{ color: "rgba(255,255,255,0.8)", fontSize: 12, fontWeight: 600, textTransform: "uppercase", letterSpacing: 2, margin: "0 0 6px" }}>¿TE GUSTÓ ESTA PRENDA?</p>
+            <p style={{ color: "rgba(255,255,255,0.8)", fontSize: 13, fontWeight: 600, textTransform: "uppercase", letterSpacing: 1, margin: "0 0 6px" }}>¿TE GUSTÓ ESTA PRENDA?</p>
             <p style={{ color: "white", fontSize: 20, fontWeight: 800, margin: 0, fontFamily: "'Playfair Display', serif" }}>¡Pídela antes de que se agote! 💕</p>
           </div>
-          <a href={`${base}&text=${textoPedido}`} target="_blank" rel="noopener noreferrer" style={{ background: "white", color: "#C2185B", borderRadius: 14, padding: "12px 24px", fontSize: 14, fontWeight: 800, textDecoration: "none", whiteSpace: "nowrap", flexShrink: 0, boxShadow: "0 4px 16px rgba(0,0,0,0.15)" }}>Pedir ahora →</a>
+          <a href={`${base}&text=${textoPedido}`} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 8, minHeight: 48, background: "white", color: "#C2185B", borderRadius: 14, padding: "12px 24px", fontSize: 16, fontWeight: 800, textDecoration: "none", whiteSpace: "nowrap", flexShrink: 0, boxShadow: "0 4px 16px rgba(0,0,0,0.15)" }}>Pedir ahora →</a>
         </div>
 
         {relacionados.length > 0 && (
@@ -1272,9 +1345,9 @@ function DetalleProducto({ prenda, onVolver, onCargarProducto, todasLasPrendas }
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 20 }}>
               <div>
                 <h2 style={{ fontSize: 22, fontWeight: 800, color: "#1a1a1a", margin: "0 0 4px", fontFamily: "'Playfair Display', serif" }}>También te puede gustar</h2>
-                <p style={{ fontSize: 11, color: "#999", margin: 0, letterSpacing: 1, textTransform: "uppercase" }}>PRENDAS SELECCIONADAS PARA TI</p>
+                <p style={{ fontSize: 13, color: "#888", margin: 0, letterSpacing: 0.5, textTransform: "uppercase" }}>PRENDAS SELECCIONADAS PARA TI</p>
               </div>
-              <button onClick={onVolver} className="btn btn--secundario" style={{ padding: "8px 20px", fontSize: 13 }}>Ver todo →</button>
+              <button onClick={onVolver} className="btn btn--secundario" style={{ padding: "8px 20px", flexShrink: 0 }}>Ver todo →</button>
             </div>
             <div className="relacionadas-grid">
               {relacionados.map((p) => {
@@ -1286,8 +1359,9 @@ function DetalleProducto({ prenda, onVolver, onCargarProducto, todasLasPrendas }
                       <DotsFotos cantidad={p.imagenes?.length || 0} />
                     </div>
                     <p className="producto__categoria">{p.categoria}</p>
-                    <p className="producto__nombre" style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", lineHeight: 1.35, minHeight: 32 }}>{nombreDe(p)}</p>
-                    <p className="producto__precio" style={{ margin: "var(--sp-1) 0 0" }}><PrecioConOferta p={p} fontSize={15} colorBase="var(--c-vino)" compacto /></p>
+                    <p className="producto__nombre" style={{ display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden", lineHeight: 1.35, minHeight: 43 }}>{nombreDe(p)}</p>
+                    <p className="producto__precio" style={{ margin: "var(--sp-1) 0 0" }}><PrecioConOferta p={p} fontSize={17} colorBase="var(--c-vino)" compacto /></p>
+                    <TallasTarjeta p={p} />
                   </div>
                 );
               })}
@@ -1307,9 +1381,9 @@ function DetalleProducto({ prenda, onVolver, onCargarProducto, todasLasPrendas }
               <button onClick={(e) => { e.stopPropagation(); setIndiceImg((i) => (i === imagenes.length - 1 ? 0 : i + 1)); }} style={{ position: "absolute", right: 20, top: "50%", transform: "translateY(-50%)", background: "rgba(255,255,255,0.15)", border: "none", color: "white", fontSize: 32, width: 48, height: 48, borderRadius: "50%", cursor: "pointer" }}>›</button>
             </>
           )}
-          <button onClick={() => setZoomAbierto(false)} style={{ position: "absolute", top: 20, right: 20, background: "rgba(255,255,255,0.15)", border: "none", borderRadius: "50%", width: 44, height: 44, color: "white", fontSize: 20, cursor: "pointer" }}>✕</button>
-          <div className="hint-pellizcar" style={{ position: "absolute", top: 20, left: 20, color: "rgba(255,255,255,0.75)", fontSize: 12, fontWeight: 600, background: "rgba(255,255,255,0.1)", padding: "6px 12px", borderRadius: 20 }}>🤏 Pellizca para acercar</div>
-          <div style={{ position: "absolute", bottom: 20, color: "rgba(255,255,255,0.7)", fontSize: 13, fontWeight: 600 }}>{indiceImg + 1} / {imagenes.length}</div>
+          <button onClick={() => setZoomAbierto(false)} aria-label="Cerrar" style={{ position: "absolute", top: 20, right: 20, background: "rgba(255,255,255,0.15)", border: "none", borderRadius: "50%", width: 44, height: 44, color: "white", fontSize: 20, cursor: "pointer" }}>✕</button>
+          <div className="hint-pellizcar" style={{ position: "absolute", top: 20, left: 20, color: "rgba(255,255,255,0.8)", fontSize: 14, fontWeight: 600, background: "rgba(255,255,255,0.1)", padding: "6px 12px", borderRadius: 20 }}>🤏 Pellizca para acercar</div>
+          <div style={{ position: "absolute", bottom: 20, color: "rgba(255,255,255,0.8)", fontSize: 14, fontWeight: 600 }}>{indiceImg + 1} / {imagenes.length}</div>
         </div>
       )}
 
@@ -1335,7 +1409,7 @@ function DetalleProducto({ prenda, onVolver, onCargarProducto, todasLasPrendas }
         @media (max-width: 639px) {
           .relacionadas-grid { display: flex; overflow-x: auto; gap: 12px; padding-bottom: 12px; scrollbar-width: none; scroll-snap-type: x mandatory; }
           .relacionadas-grid::-webkit-scrollbar { display: none; }
-          .relacionadas-grid > div { flex: 0 0 160px; width: 160px; scroll-snap-align: start; }
+          .relacionadas-grid > div { flex: 0 0 170px; width: 170px; scroll-snap-align: start; }
         }
       `}</style>
     </div>
@@ -1351,9 +1425,9 @@ function CarritoDrawer({ carrito, setCarrito, onCerrar, onEnviar }) {
         <div style={{ padding: "20px 24px 16px", borderBottom: "1px solid #EDD9E8", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div>
             <h2 style={{ fontFamily: "'Fraunces', serif", margin: 0, fontSize: 22, color: "#1C0F17" }}>Tu Pedido</h2>
-            <p style={{ margin: "2px 0 0", fontSize: 12, color: "#9E7A8E" }}>{carrito.reduce((s, i) => s + i.cantidad, 0)} prendas seleccionadas</p>
+            <p style={{ margin: "2px 0 0", fontSize: 14, color: "#9E7A8E" }}>{carrito.reduce((s, i) => s + i.cantidad, 0)} prendas seleccionadas</p>
           </div>
-          <button onClick={onCerrar} style={{ background: "#FAF7F4", border: "none", width: 36, height: 36, borderRadius: "50%", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, color: "#7B4F6A" }}>×</button>
+          <button onClick={onCerrar} aria-label="Cerrar" style={{ background: "#FAF7F4", border: "none", width: 44, height: 44, borderRadius: "50%", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 18, color: "#7B4F6A" }}>×</button>
         </div>
         <div style={{ flex: 1, overflowY: "auto", padding: 20, display: "flex", flexDirection: "column", gap: 12 }}>
           {carrito.length === 0 ? <p style={{ textAlign: "center", color: "#9E7A8E", marginTop: 40 }}>Tu carrito está vacío.</p> : carrito.map((item, i) => (
@@ -1362,11 +1436,11 @@ function CarritoDrawer({ carrito, setCarrito, onCerrar, onEnviar }) {
                 {item.imagen ? <img src={item.imagen} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} /> : <div style={{ width: "100%", height: "100%", display: "flex", alignItems: "center", justifyContent: "center" }}><Icon name="image" size={20} color="#E0B8D0" /></div>}
               </div>
               <div style={{ flex: 1, minWidth: 0 }}>
-                <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: "#1C0F17", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{item.descripcion}</p>
-                <p style={{ margin: "3px 0 0", fontSize: 11, color: "#9E7A8E" }}>Talla {item.talla} · {item.cantidad} {item.cantidad === 1 ? "ud" : "uds"}</p>
-                <p style={{ margin: "4px 0 0", fontSize: 14, fontWeight: 800, color: "var(--c-vino)" }}>{fmt(item.precio * item.cantidad)}</p>
+                <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: "#1C0F17", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{item.descripcion}</p>
+                <p style={{ margin: "3px 0 0", fontSize: 14, color: "#9E7A8E" }}>Talla {item.talla} · {item.cantidad} {item.cantidad === 1 ? "ud" : "uds"}</p>
+                <p style={{ margin: "4px 0 0", fontSize: 16, fontWeight: 800, color: "var(--c-vino)" }}>{fmt(item.precio * item.cantidad)}</p>
               </div>
-              <button onClick={() => setCarrito((c) => c.filter((_, j) => j !== i))} style={{ background: "#FFEBEE", color: "#C62828", border: "none", width: 32, height: 32, borderRadius: 10, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>×</button>
+              <button onClick={() => setCarrito((c) => c.filter((_, j) => j !== i))} aria-label="Quitar" style={{ background: "#FFEBEE", color: "#C62828", border: "none", width: 44, height: 44, borderRadius: 10, fontSize: 20, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>×</button>
             </div>
           ))}
         </div>
@@ -1374,7 +1448,7 @@ function CarritoDrawer({ carrito, setCarrito, onCerrar, onEnviar }) {
           <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 16, fontSize: 17, fontWeight: 800, color: "#1C0F17" }}>
             <span>Total estimado</span><span style={{ color: "var(--c-vino)" }}>{fmt(total)}</span>
           </div>
-          <button onClick={onEnviar} disabled={!carrito.length} style={{ width: "100%", padding: 16, borderRadius: 14, background: "#25D366", color: "#fff", border: "none", fontSize: 15, fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}>
+          <button onClick={onEnviar} disabled={!carrito.length} style={{ width: "100%", padding: 16, borderRadius: 14, background: "#25D366", color: "#fff", border: "none", fontSize: 16, fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}>
             📱 Enviar pedido por WhatsApp
           </button>
         </div>
@@ -1540,6 +1614,14 @@ export default function CatalogoPublico() {
     .sort((a, b) => (1 - Number(a.precioOferta) / Number(a.precioVenta)) < (1 - Number(b.precioOferta) / Number(b.precioVenta)) ? 1 : -1)
     .slice(0, 4), [todasConFoto]);
   const paraInstagram = todasConFoto.slice(0, 6);
+  // Tallas que existen en el stock actual, para la fila de chips "Mi talla:" del catálogo
+  const tallasEnStock = useMemo(() => {
+    const presentes = new Set(todasConFoto.flatMap(tallasConStock));
+    const extras = [...presentes].filter((t) => !ORDEN_TALLAS.includes(t));
+    return [...ORDEN_TALLAS.filter((t) => presentes.has(t)), ...extras];
+  }, [todasConFoto]);
+  // "Mi talla:" elige una sola talla; comparte estado con el filtro de tallas del panel lateral
+  const tallaUnica = tallasActivas.length === 1 ? tallasActivas[0] : null;
 
   const irACatalogo = (cat) => {
     // cat solo si es un string real: evita que un SyntheticEvent (cuando esta función
@@ -1565,7 +1647,8 @@ export default function CatalogoPublico() {
   if (cargando) return <LoaderReloj />;
 
   return (
-    <div style={{ minHeight: "100vh", background: "#FAF7F4", fontFamily: "'DM Sans', sans-serif" }}>
+    <div className="cv-legible" style={{ minHeight: "100vh", background: "#FAF7F4", fontFamily: "'DM Sans', sans-serif" }}>
+      <style>{CSS_LEGIBLE}</style>
       {cantidadCarrito > 0 && !verCarrito && (
         <button onClick={() => setVerCarrito(true)} className="animate" style={{ position: "fixed", bottom: 28, right: 20, zIndex: 800, background: "linear-gradient(135deg, var(--c-vino), #C2185B)", color: "#fff", border: "none", borderRadius: 50, padding: "14px 22px", display: "flex", alignItems: "center", gap: 10, boxShadow: "0 8px 28px rgba(139,26,77,0.4)", cursor: "pointer", fontWeight: 700, fontSize: 15 }}>
           <CartIcon size={20} /> Mi pedido
@@ -1589,10 +1672,10 @@ export default function CatalogoPublico() {
       {mostrarCatalogo && (
         <div id="catalogo-section" style={{ background: "#fff", animation: "fadeInUp 0.4s ease" }}>
           <div className="catalogo-container" style={{ padding: "20px 16px 0" }}>
-            <nav style={{ fontSize: 12, color: "#999", fontFamily: "'DM Sans', sans-serif" }}>
-              <button onClick={() => { setMostrarCatalogo(false); window.scrollTo({ top: 0, behavior: "smooth" }); }} style={{ background: "none", border: "none", padding: 0, color: "#999", cursor: "pointer", fontSize: 12, fontFamily: "'DM Sans', sans-serif" }}>Inicio</button>
+            <nav style={{ fontSize: 14, color: "#888", fontFamily: "'DM Sans', sans-serif" }}>
+              <button onClick={() => { setMostrarCatalogo(false); window.scrollTo({ top: 0, behavior: "smooth" }); }} style={{ background: "none", border: "none", padding: 0, minHeight: 44, color: "#888", cursor: "pointer", fontSize: 14, fontFamily: "'DM Sans', sans-serif", textDecoration: "underline" }}>Inicio</button>
               {" / "}
-              <span style={{ color: categoriaActiva === "todas" ? "#1a1a1a" : "#999" }}>Catálogo</span>
+              <span style={{ color: categoriaActiva === "todas" ? "#1a1a1a" : "#888" }}>Catálogo</span>
               {categoriaActiva !== "todas" && (
                 <>
                   {" / "}
@@ -1609,30 +1692,44 @@ export default function CatalogoPublico() {
             </aside>
 
             <div className="catalogo-main">
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20, gap: 12 }}>
+              {tallasEnStock.length > 0 && (
+                <div role="group" aria-label="Filtrar por mi talla" style={{ display: "flex", alignItems: "center", flexWrap: "wrap", gap: 8, marginBottom: 20 }}>
+                  <span style={{ fontSize: 16, fontWeight: 700, color: "#1C0F17", marginRight: 4 }}>Mi talla:</span>
+                  {[...tallasEnStock, null].map((t) => {
+                    const activo = t === null ? tallasActivas.length === 0 : tallaUnica === t;
+                    return (
+                      <button key={t ?? "todas"} onClick={() => setTallasActivas(t === null ? [] : [t])} aria-pressed={activo}
+                        style={{ minWidth: 48, minHeight: 44, padding: "0 14px", borderRadius: 22, border: activo ? "2px solid #C2185B" : "2px solid #E0E0E0", background: activo ? "#FCE4EC" : "#fff", color: activo ? "#C2185B" : "#333", fontSize: 16, fontWeight: 700, cursor: "pointer", fontFamily: "'DM Sans', sans-serif" }}>
+                        {t ?? "Todas"}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", marginBottom: 20, gap: 12 }}>
                 <div style={{ display: "flex", alignItems: "center", gap: 16 }}>
-                  <button onClick={() => setMostrarFiltrosMovil(true)} className="catalogo-btn-filtrar" style={{ padding: "8px 16px", borderRadius: 4, border: "1px solid #DDD", background: "#fff", color: "#1a1a1a", fontSize: 12, fontWeight: 700, cursor: "pointer", fontFamily: "'DM Sans', sans-serif" }}>
+                  <button onClick={() => setMostrarFiltrosMovil(true)} className="catalogo-btn-filtrar" style={{ minHeight: 44, padding: "8px 16px", borderRadius: 4, border: "1px solid #DDD", background: "#fff", color: "#1a1a1a", fontSize: 15, fontWeight: 700, cursor: "pointer", fontFamily: "'DM Sans', sans-serif" }}>
                     Filtrar{hayFiltrosActivos ? " •" : ""}
                   </button>
-                  <label style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 13, color: "#333", cursor: "pointer", fontFamily: "'DM Sans', sans-serif" }}>
+                  <label style={{ display: "inline-flex", alignItems: "center", gap: 4, minHeight: 44, fontSize: 15, color: "#333", cursor: "pointer", fontFamily: "'DM Sans', sans-serif" }}>
                     Ordenar por
                     <select value={ordenActivo} onChange={(e) => setOrdenActivo(e.target.value)}
-                      style={{ width: "auto", border: "none", background: "transparent", fontSize: 13, color: "#1a1a1a", fontWeight: 600, cursor: "pointer", outline: "none", appearance: "none", WebkitAppearance: "none", MozAppearance: "none", padding: 0, fontFamily: "'DM Sans', sans-serif" }}>
+                      style={{ width: "auto", border: "none", background: "transparent", fontSize: 16, color: "#1a1a1a", fontWeight: 600, cursor: "pointer", outline: "none", appearance: "none", WebkitAppearance: "none", MozAppearance: "none", padding: 0, fontFamily: "'DM Sans', sans-serif" }}>
                       <option value="recientes">Recientes</option>
                       <option value="menor">Menor precio</option>
                       <option value="mayor">Mayor precio</option>
                     </select>
-                    <span style={{ fontSize: 10 }}>⌄</span>
+                    <span style={{ fontSize: 14 }}>⌄</span>
                   </label>
                 </div>
-                <span style={{ fontSize: 12, color: "#999", fontFamily: "'DM Sans', sans-serif", whiteSpace: "nowrap" }}>{ordenadas.length} prenda{ordenadas.length === 1 ? "" : "s"}</span>
+                <span style={{ fontSize: 14, color: "#777", fontFamily: "'DM Sans', sans-serif", whiteSpace: "nowrap" }}>{ordenadas.length} prenda{ordenadas.length === 1 ? "" : "s"}</span>
               </div>
 
               {ordenadas.length === 0 ? (
                 <div style={{ textAlign: "center", padding: "60px 20px", background: "#FAFAFA", border: "1px dashed #DDD" }}>
                   <p style={{ fontSize: 40, margin: "0 0 12px" }}>💕</p>
                   <p style={{ fontWeight: 700, fontSize: 16, color: "#1C0F17" }}>No encontramos prendas</p>
-                  <p style={{ fontSize: 13, color: "#9E7A8E", marginTop: 4 }}>Intenta con otros filtros</p>
+                  <p style={{ fontSize: 15, color: "#9E7A8E", marginTop: 4 }}>Intenta con otros filtros</p>
                 </div>
               ) : (
                 <>
@@ -1648,7 +1745,7 @@ export default function CatalogoPublico() {
                     </div>
                   )}
                   {!hayMasParaCargar && ordenadas.length > 12 && !cargandoMas && (
-                    <div style={{ textAlign: "center", padding: 24, color: "#999", fontSize: 13 }}>✨ Has visto todas las prendas</div>
+                    <div style={{ textAlign: "center", padding: 24, color: "#888", fontSize: 15 }}>✨ Has visto todas las prendas</div>
                   )}
                 </>
               )}
@@ -1659,12 +1756,12 @@ export default function CatalogoPublico() {
             <div className="catalogo-filtros-overlay" onClick={() => setMostrarFiltrosMovil(false)}>
               <div className="catalogo-filtros-panel" onClick={(e) => e.stopPropagation()}>
                 <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 16 }}>
-                  <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: "#1a1a1a", fontFamily: "'DM Sans', sans-serif" }}>Filtrar</h3>
-                  <button onClick={() => setMostrarFiltrosMovil(false)} style={{ background: "none", border: "none", fontSize: 20, cursor: "pointer", color: "#999", padding: 4 }}>✕</button>
+                  <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: "#1a1a1a", fontFamily: "'DM Sans', sans-serif" }}>Filtrar</h3>
+                  <button onClick={() => setMostrarFiltrosMovil(false)} aria-label="Cerrar filtros" style={{ background: "none", border: "none", fontSize: 22, cursor: "pointer", color: "#888", padding: 4, minWidth: 44, minHeight: 44 }}>✕</button>
                 </div>
                 <PanelFiltros categoriasFS={categoriasFS} categoriaActiva={categoriaActiva} setCategoriaActiva={setCategoriaActiva} tallasActivas={tallasActivas} toggleTalla={toggleTalla}
                   precioMin={precioMin} setPrecioMin={setPrecioMin} precioMax={precioMax} setPrecioMax={setPrecioMax} hayFiltrosActivos={hayFiltrosActivos} limpiarFiltros={limpiarFiltros} />
-                <button onClick={() => setMostrarFiltrosMovil(false)} style={{ width: "100%", marginTop: 20, padding: 14, background: "#1a1a1a", color: "#fff", border: "none", borderRadius: 4, fontSize: 14, fontWeight: 700, cursor: "pointer", fontFamily: "'DM Sans', sans-serif" }}>
+                <button onClick={() => setMostrarFiltrosMovil(false)} style={{ width: "100%", marginTop: 20, padding: 14, minHeight: 48, background: "#1a1a1a", color: "#fff", border: "none", borderRadius: 4, fontSize: 16, fontWeight: 700, cursor: "pointer", fontFamily: "'DM Sans', sans-serif" }}>
                   Ver {ordenadas.length} resultado{ordenadas.length === 1 ? "" : "s"}
                 </button>
               </div>
@@ -1674,6 +1771,7 @@ export default function CatalogoPublico() {
       )}
 
       <SeccionMasPedidas prendas={masPedidas} onCardClick={abrirProducto} />
+      <SeccionComoComprar />
       <SeccionCTA onVerCatalogo={() => irACatalogo()} />
       <SeccionInstagram fotos={paraInstagram} />
       <Footer />
@@ -1720,7 +1818,7 @@ export default function CatalogoPublico() {
         .categoria-item { display: flex; flex-direction: column; align-items: center; gap: 10px; cursor: pointer; flex-shrink: 0; width: 100px; }
         .categoria-circulo { width: 88px; height: 88px; border-radius: 50%; overflow: hidden; box-shadow: 0 4px 16px rgba(139,26,77,0.15); transition: transform 0.2s ease; }
         .categoria-item:hover .categoria-circulo { transform: scale(1.06); }
-        .categoria-nombre { font-size: 13px; font-weight: 700; color: #1a1a1a; margin: 0; }
+        .categoria-nombre { font-size: 15px; font-weight: 700; color: #1a1a1a; margin: 0; }
         @media (min-width: 768px) {
           .categoria-item { width: 190px; gap: 16px; }
           .categoria-circulo { width: 175px; height: 175px; box-shadow: 0 6px 22px rgba(139,26,77,0.18); }
@@ -1732,6 +1830,9 @@ export default function CatalogoPublico() {
 
         .ig-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
         @media (max-width: 600px) { .ig-grid { grid-template-columns: repeat(3, 1fr); gap: 6px; } }
+
+        .como-comprar-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+        @media (max-width: 767px) { .como-comprar-grid { grid-template-columns: 1fr; gap: 12px; } }
 
         .footer-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 40px; }
         @media (max-width: 700px) { .footer-grid { grid-template-columns: 1fr; gap: 32px; } }
@@ -1745,9 +1846,9 @@ export default function CatalogoPublico() {
 
         @media (max-width: 480px) {
           .precio-oferta-linea { gap: 5px !important; }
-          .po-num { font-size: 13px !important; }
-          .po-badge { font-size: 9px !important; padding: 1px 5px !important; }
-          .po-tachado { font-size: 10px !important; }
+          .po-num { font-size: 16px !important; }
+          .po-badge { font-size: 12px !important; padding: 1px 5px !important; }
+          .po-tachado { font-size: 12px !important; }
         }
 
         .img-hover-wrap .img-b { position: absolute; inset: 0; opacity: 0; pointer-events: none; transition: opacity 250ms ease; }
