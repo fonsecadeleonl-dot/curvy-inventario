@@ -1,7 +1,8 @@
 import { useState, useMemo, useEffect } from "react";
 import { db } from "../firebase";
 import { collection, addDoc, doc, updateDoc, deleteDoc } from "firebase/firestore";
-import { fmt, fmtNum, parseNum, comprimirImagen, Icon, fmtFecha, nombreDe, ofertaVigente } from "../utils.jsx";
+import { fmt, fmtNum, parseNum, comprimirImagen, Icon, fmtFecha, nombreDe, ofertaVigente, precioEfectivo } from "../utils.jsx";
+import { crearXlsx, descargarBlob } from "../excelXlsx.js";
 import ImportarFactura from "./ImportarFactura.jsx";
 import ColaBorradores from "./ColaBorradores.jsx";
 
@@ -111,6 +112,34 @@ export default function Inventario({ prendas, setPrendas, filtroInicial }) {
 
     return result;
   }, [prendas, busqueda, filtroTiempo, filtroCategoria, filtroStock, filtroTalla, ordenarPor]);
+
+  // Excel con todo el inventario: nombre, categoría, precio final (con oferta
+  // vigente si la hay) y unidades por talla. Las tallas legacy solo salen si
+  // alguna prenda aún tiene stock en ellas.
+  const descargarExcelInventario = () => {
+    const tallas = [
+      ...TALLAS_CATALOGO,
+      ...TALLAS_LEGADO.filter(t => prendas.some(p => Number(p.stockPorTalla?.[t] || 0) > 0)),
+    ];
+    const ordenadas = [...prendas].sort((a, b) =>
+      (a.categoria || "").localeCompare(b.categoria || "", "es") || nombreDe(a).localeCompare(nombreDe(b), "es"));
+    const filas = ordenadas.map(p => {
+      const porTalla = tallas.map(t => Number(p.stockPorTalla?.[t] || 0));
+      return [nombreDe(p) || p.codigo || "", p.categoria || "", precioEfectivo(p), ...porTalla, porTalla.reduce((s, n) => s + n, 0)];
+    });
+    const blob = crearXlsx({
+      hoja: "Inventario",
+      columnas: [
+        { titulo: "Nombre de la prenda", ancho: 40 },
+        { titulo: "Categoría", ancho: 14 },
+        { titulo: "Precio final", ancho: 14, tipo: "moneda" },
+        ...tallas.map(t => ({ titulo: t, ancho: 7, tipo: "numero" })),
+        { titulo: "Total unidades", ancho: 14, tipo: "numero" },
+      ],
+      filas,
+    });
+    descargarBlob(blob, `inventario-curvy-${new Date().toISOString().slice(0, 10)}.xlsx`);
+  };
 
   const resumen = useMemo(() => {
     const refs = prendas.length;
@@ -686,6 +715,9 @@ export default function Inventario({ prendas, setPrendas, filtroInicial }) {
         <p style={{ fontSize: 13, color: "var(--mid)", margin: 0 }}>
           Mostrando <strong style={{ color: "var(--dark)" }}>{filtradas.length}</strong> de {resumen.refs}
         </p>
+        <button onClick={descargarExcelInventario} disabled={!prendas.length} className="no-print" style={{ background: "linear-gradient(135deg, var(--rosa-deep), var(--rosa))", color: "white", border: "none", borderRadius: 50, padding: "8px 16px", fontSize: 12, fontWeight: 700, whiteSpace: "nowrap", cursor: prendas.length ? "pointer" : "not-allowed", opacity: prendas.length ? 1 : 0.5 }}>
+          ⬇️ Descargar información de inventario
+        </button>
       </div>
 
       {/* GRID */}
