@@ -1,0 +1,1464 @@
+{
+  "meta": {
+    "proyecto": "Curvy VUP — Web con Showroom Virtual por tipo de cuerpo",
+    "version": "5.0",
+    "fecha": "2026-11-19",
+    "sitio": "https://curvyvup.web.app",
+    "stack_actual": "React + Firebase (Firestore colección 'prendas', Storage, Hosting). Sin BrowserRouter: navegación con <a href> y deep-links manuales en CatalogoPublico.jsx. GA4 G-HQFEE6CT9C.",
+    "referencia_visual": "Segunda maqueta móvil de Lau (slider Tallas S-4XL, círculos de categoría, banner Probador Virtual con siluetas, Nuestras favoritas, barra Agregar al carrito, menú inferior).",
+    "como_usar_este_archivo": "Guardarlo en el repo como docs/showroom-spec.json y pedirle a Claude Code que lo lea antes de cada tarea (ver 'instrucciones_claude_code').",
+    "cambios_v2": [
+      "Estilo visual minimalista tipo Mattelsa: blanco, tinta y vino como único acento; esquinas rectas; sin vidrio ni sombras.",
+      "Navegación única: barra de categorías fija debajo del header (se elimina la barra inferior y el riel de íconos).",
+      "Showroom = interruptor 'Producto | En mi cuerpo' en catálogo y ficha + una vista inmersiva simple opcional.",
+      "Tipos de cuerpo explicados con frases y siluetas, no con nombres técnicos.",
+      "Reglas de usabilidad y prueba con clientas reales."
+    ],
+    "cambios_v3": [
+      "Menú principal de 4 secciones: NOVEDADES · CATÁLOGO · SHOWROOM · GUÍA DE TALLAS",
+      "Home en el orden definido por Lau, con el showroom interactivo como primera sección",
+      "Fotografías editables, video del showroom físico, frases y 'Quiénes somos' administrables desde el panel admin",
+      "Misma distribución en celular y escritorio (estilo Mattelsa)"
+    ],
+    "cambios_v4": [
+      "Nueva paleta: Deep Blush, Cashmere, Rich Wood y Silk Beach (reemplaza vino/rosa en la web)",
+      "Primera pantalla en celular según la maqueta de Lau: hero 'Probador Virtual' con las 5 siluetas y el botón COMENZAR A PROBAR",
+      "Estilo romántico-cálido: arcos, luz cálida, tarjetas redondeadas, serif + toque de letra manuscrita",
+      "Navegación inferior en celular: INICIO · NOVEDADES · SHOWROOM · CATÁLOGO · TALLAS",
+      "Se añade un carrusel de categorías después del hero"
+    ],
+    "cambios_v5": [
+      "Home según la segunda maqueta de Lau: slider principal 'Tallas S-4XL', categorías en círculos, banner 'Probador Virtual', 'Nuestras favoritas' y barra de compra rápida",
+      "Menú inferior de 4: INICIO · CATÁLOGO · PROBADOR · MI CARRITO",
+      "Novedades pasa a ser filtro 'NUEVO' del catálogo y sección de la home; Guía de tallas va en ☰, en la ficha y en la barra de compra",
+      "Se mantiene la paleta v4 (Silk, Cashmere, Wood, Deep)"
+    ]
+  },
+  "objetivo_negocio": {
+    "meta_principal": "Vender mínimo 2 prendas al día (hoy solo se vende en quincenas).",
+    "rol_de_la_web": "Ser el catálogo vivo al que se manda a TODAS las clientas desde Marketplace, Instagram y estados de WhatsApp. La web no reemplaza WhatsApp: le entrega a WhatsApp clientas ya decididas (prenda + talla + tipo de cuerpo).",
+    "propuesta_unica": "Mírate antes de comprar: la única tienda plus size de la región donde ves la prenda en un cuerpo como el tuyo.",
+    "promesa_de_marca": "Te queda. Y te queda hermoso.",
+    "kpis": [
+      {
+        "kpi": "Visitas que abren el showroom",
+        "meta": "≥ 35 %"
+      },
+      {
+        "kpi": "Clics a WhatsApp por cada 100 visitas",
+        "meta": "≥ 8"
+      },
+      {
+        "kpi": "Clics a WhatsApp desde showroom vs desde catálogo",
+        "meta": "showroom ≥ 1,5x"
+      },
+      {
+        "kpi": "Pedidos por día",
+        "meta": "≥ 2"
+      },
+      {
+        "kpi": "Tiempo de carga en celular (LCP)",
+        "meta": "< 2,5 s"
+      }
+    ]
+  },
+  "direccion_visual": {
+    "concepto": "Boutique cálida y romántica: un probador elegante de arcos y luz dorada, en tonos piel y blush. Moderno por el orden; cálido por el color.",
+    "rasgos": [
+      "Fondo Silk Beach en toda la web; tarjetas un tono más claro (#FBF1EA) para separar sin líneas duras",
+      "Fotos de modelo sobre interiores con arcos, plantas y lámparas cálidas, en la misma gama de la paleta",
+      "Tarjetas con esquinas redondeadas 16-20 px y sombra muy suave color madera",
+      "Títulos en serif grande (Playfair) + UNA palabra o frase en letra manuscrita por pantalla, con un corazón de línea como firma",
+      "Botones en cápsula Deep Blush con flecha →",
+      "Mucho aire; nunca más de 3 elementos compitiendo en una franja"
+    ],
+    "lo_que_se_elimina": [
+      "blanco puro como fondo general",
+      "degradados de color",
+      "emojis en la interfaz",
+      "texto en movimiento",
+      "burbuja de ayuda",
+      "más de una letra manuscrita por pantalla"
+    ]
+  },
+  "reglas_de_usabilidad": {
+    "objetivo": "Que cualquier clienta, sin explicación, encuentre una prenda en su talla y la pida en menos de 60 segundos.",
+    "reglas": [
+      "Máximo 3 toques desde la home hasta WhatsApp: categoría → prenda → PEDIR POR WHATSAPP.",
+      "Una sola forma de navegar: la barra de categorías (no hay menú inferior, ni riel de íconos, ni menús escondidos para lo importante).",
+      "Una pregunta por pantalla. Nunca pedir cuerpo y talla en la misma pantalla.",
+      "Todo botón dice con palabras lo que hace; nada de íconos solos (excepto bolsa, buscar y ♡).",
+      "Siempre se puede volver: el botón atrás del celular funciona en todas las vistas (rutas hash).",
+      "Elegir el cuerpo es opcional: 'Prefiero ver todo' siempre visible. Nada se bloquea si no lo elige.",
+      "Lo que se eligió se ve: chip fijo 'Mi cuerpo: Caderas anchas ✕' y 'Talla: 2XL ✕' que se quitan con un toque.",
+      "La primera vez en el showroom aparece UNA sola pista ('Desliza para ver otra prenda') y no vuelve a salir.",
+      "Las agotadas se ven tachadas, nunca desaparecen sin explicación.",
+      "Textos de máximo 8 palabras en botones y títulos."
+    ],
+    "prueba_con_clientas": {
+      "como": "Antes de publicar, pásale el enlace a 3 clientas y míralas usarlo sin ayudarlas.",
+      "tareas": [
+        "Encuentra un vestido en tu talla y pídelo por WhatsApp",
+        "Mira cómo te quedaría la blusa más barata",
+        "Cambia tu tipo de cuerpo"
+      ],
+      "aprueba_si": "Cada tarea en menos de 60 s y sin preguntar nada. Lo que las enrede se cambia antes de publicar."
+    }
+  },
+  "arquitectura": {
+    "rutas_hash": {
+      "home": "#/",
+      "novedades": "#/novedades",
+      "catalogo": "#/catalogo?cat=blusa&talla=2XL&vista=cuerpo",
+      "producto": "#/p/{prendaId}",
+      "showroom": "#/showroom?c={cuerpo}&p={prendaId}&cat={categoria}",
+      "guia_tallas": "#/guia-de-tallas",
+      "quienes_somos": "#/home#quienes-somos",
+      "nota": "Hash para que el botón atrás funcione y los enlaces se puedan mandar por WhatsApp sin tocar Firebase Hosting.",
+      "carrito": "#/carrito"
+    },
+    "menu_principal": [
+      "NOVEDADES",
+      "CATÁLOGO",
+      "SHOWROOM",
+      "GUÍA DE TALLAS"
+    ],
+    "header_escritorio": "Una línea, Silk, alto 72px: logo · NOVEDADES · CATÁLOGO · PROBADOR · GUÍA DE TALLAS · lupa · ♡ · carrito con contador.",
+    "header_movil": "Alto 64px, transparente sobre el slider (Silk con sombra suave al bajar): ☰ · logo + firma manuscrita debajo (izquierda) · lupa y ♡ en círculos Silk claro de 44px (derecha). El carrito NO va en el header porque está en el menú inferior.",
+    "menu_hamburguesa": "Novedades · Guía de tallas · Mis favoritas · Quiénes somos · Visítanos · Cómo comprar · Cambios · Instagram · WhatsApp",
+    "whatsapp_flotante": "Botón 52px sobre el menú inferior (a la derecha); se oculta donde hay barra fija de compra.",
+    "paginas": {
+      "novedades": "Se accede desde ☰, la home y el chip NUEVO del catálogo (#/catalogo?cat=nuevo).",
+      "catalogo": "Ver sección 'catalogo'. Arriba: fila de categorías (TODO · VESTIDOS · BLUSAS · CAMISETAS · PANTALONES · SHORTS · CONJUNTOS · OFERTAS), fila de tallas e interruptor PRODUCTO | EN MI CUERPO.",
+      "showroom": "Probador a pantalla completa (showroom_virtual.layout_movil / layout_escritorio).",
+      "guia_tallas": "Ver sección 'guia_de_tallas'.",
+      "carrito": "Lista de prendas (foto, nombre, talla, cantidad − 1 +, precio, quitar), total, botón primario 'Pedir por WhatsApp' que envía todo el pedido con tallas y cuerpo; enlace 'Seguir comprando'. Vacío: ilustración de percha + 'Tu carrito está esperando' + botón 'Ver catálogo'. Se guarda en localStorage 'curvy_carrito'."
+    },
+    "menu_inferior_movil": {
+      "items": [
+        {
+          "icono": "casa",
+          "texto": "Inicio",
+          "ruta": "#/"
+        },
+        {
+          "icono": "percha",
+          "texto": "Catálogo",
+          "ruta": "#/catalogo"
+        },
+        {
+          "icono": "silueta con cinta",
+          "texto": "Probador",
+          "ruta": "#/showroom"
+        },
+        {
+          "icono": "bolsa",
+          "texto": "Mi carrito",
+          "ruta": "#/carrito",
+          "contador": "círculo Deep Blush con número de prendas"
+        }
+      ],
+      "estilo": "fondo Silk claro, radio superior 24, íconos de línea Rich Wood 26px + texto 12px; activo en Deep Blush con barra de 3px abajo",
+      "nota": "Sin 'Mi cuenta' ni 'Favoritos' (no hay registro); favoritas en el ♡ del header."
+    },
+    "header_movil_fila_secciones": "eliminado en v4 (lo reemplaza el menú inferior)"
+  },
+  "home": {
+    "principio": "Primera pantalla = slider de tallas + categorías. Luego el probador como invitación destacada, las favoritas y el resto en el orden de Lau.",
+    "orden_de_secciones": [
+      {
+        "n": 1,
+        "id": "slider_principal",
+        "tipo": "slider editable",
+        "alto": "celular ~ 72vh (asoman los círculos de categoría); escritorio 80vh",
+        "slides": "3-4, editables desde admin (imagen celular, imagen escritorio, palabra manuscrita, titular, subtítulo, botón, enlace)",
+        "slide_1_ejemplo": {
+          "manuscrita": "Tallas",
+          "titular": "S - 4XL",
+          "subtitulo": "Siéntete hermosa en tu talla",
+          "boton": "Comprar ahora →",
+          "enlace": "#/catalogo"
+        },
+        "slides_sugeridos": [
+          "Tallas S-4XL → catálogo",
+          "Probador virtual → #/showroom",
+          "Lo más nuevo → novedades",
+          "Oferta de la semana → ofertas (solo si hay)"
+        ],
+        "layout_celular": "modelo a la DERECHA (≈60 % del ancho, cortada a la cadera); texto a la izquierda: 'Tallas' en Parisienne 64px Deep Blush con corazón de línea Cashmere, 'S - 4XL' DM Sans 800 44px Rich Wood, subtítulo 18px, botón primario cápsula",
+        "fondo": "foto con cortinas y luz cálida en tonos blush; velo Silk del lado izquierdo para el texto",
+        "comportamiento": "cambia cada 5 s con fundido, deslizable, se pausa al tocar; puntos indicadores abajo al centro (activo Deep Blush, inactivos Silk)",
+        "nota_color": "La palabra manuscrita va en Deep Blush (en la maqueta está en rosa claro, que no se lee bien)."
+      },
+      {
+        "n": 2,
+        "id": "categorias",
+        "tipo": "círculos",
+        "celular": "tarjeta blanca-Silk claro que sube sobre el borde del slider (radio 28, sombra suave). Dentro: máximo 4 círculos visibles a la vez (ancho (100vw − 56px)/4), el resto deslizando con scroll-snap",
+        "circulo": "fondo Cashmere suave #FBDDE0, prenda recortada sin fondo dentro (WebP con transparencia), debajo pastilla Silk con el nombre DM Sans 500 13px",
+        "orden": "Blusas · Vestidos · Pantalones · Conjuntos · (deslizar) Camisetas · Accesorios",
+        "escritorio": "6 círculos en fila",
+        "accion": "toca → #/catalogo?cat={categoria}"
+      },
+      {
+        "n": 3,
+        "id": "banner_probador",
+        "tipo": "tarjeta destacada",
+        "celular": "tarjeta redondeada (radio 22) fondo Cashmere suave, márgenes 16px. Izquierda: silueta de maniquí en Silk con líneas punteadas de medida (busto, cintura, cadera) en Deep Blush. Centro: 'Probador Virtual' DM Sans 700 24px Rich Wood, '¡Míralo en tu cuerpo!' Parisienne Deep Blush, texto 'Elige tu tipo de cuerpo y descubre cómo se ve cada prenda en ti.', botón primario 'Probar ahora →'. Derecha: 4 miniaturas de la modelo base en los cuerpos Reloj de arena · Pera · Manzana · Rectángulo con su nombre debajo",
+        "nota_imagenes": "Las miniaturas usan las modelos base con camiseta y leggings color crudo (no ropa interior).",
+        "accion": "botón o miniatura → #/showroom?c={cuerpo}",
+        "escritorio": "misma tarjeta a lo ancho, miniaturas de los 5 cuerpos"
+      },
+      {
+        "n": 4,
+        "id": "favoritas",
+        "titulo": "Nuestras favoritas",
+        "firma": "subrayado manuscrito Cashmere",
+        "enlace": "Ver todas →",
+        "contenido": "las 4 más pedidas (según ventas reales) en grilla 2x2 (escritorio 4x1) con tarjeta_producto"
+      },
+      {
+        "n": 5,
+        "id": "novedades",
+        "titulo": "Lo más nuevo",
+        "enlace": "Ver todo → #/catalogo?cat=nuevo",
+        "contenido": "carrusel horizontal de 6 tarjeta_producto (escritorio 4 en fila)"
+      },
+      {
+        "id": "foto_editable_1",
+        "tipo": "fotografia_editable",
+        "formato": "a todo el ancho; escritorio 21:9, celular 4:5 (se suben 2 imágenes)",
+        "editable_desde_admin": [
+          "imagen escritorio",
+          "imagen celular",
+          "texto pequeño (opcional)",
+          "titular",
+          "texto del botón",
+          "enlace del botón",
+          "posición del texto: abajo-izquierda | centro"
+        ],
+        "ejemplo": {
+          "nombre": "Campaña / colección del mes",
+          "boton": "VER COLECCIÓN",
+          "enlace": "#/novedades"
+        },
+        "estilo": "Texto blanco sobre la foto con degradado oscuro sutil solo detrás del texto. Si se deja el titular vacío, la foto sale sola (tipo campaña).",
+        "n": 6
+      },
+      {
+        "n": 7,
+        "id": "blusas",
+        "titulo": "Blusas",
+        "enlace": "VER TODAS → #/catalogo?cat=blusa",
+        "contenido": "4 prendas en grilla pegada (celular 2x2, escritorio 4x1).",
+        "estilo": "título Playfair; tarjeta_producto en carrusel horizontal (celular) / 4 en fila (escritorio)"
+      },
+      {
+        "id": "foto_editable_2",
+        "tipo": "fotografia_editable",
+        "formato": "a todo el ancho; escritorio 21:9, celular 4:5 (se suben 2 imágenes)",
+        "editable_desde_admin": [
+          "imagen escritorio",
+          "imagen celular",
+          "texto pequeño (opcional)",
+          "titular",
+          "texto del botón",
+          "enlace del botón",
+          "posición del texto: abajo-izquierda | centro"
+        ],
+        "ejemplo": {
+          "nombre": "Look con blusa protagonista o promoción",
+          "boton": "VER BLUSAS",
+          "enlace": "#/catalogo?cat=blusa"
+        },
+        "estilo": "Texto blanco sobre la foto con degradado oscuro sutil solo detrás del texto. Si se deja el titular vacío, la foto sale sola (tipo campaña).",
+        "n": 8
+      },
+      {
+        "n": 9,
+        "id": "pantalones",
+        "titulo": "Pantalones",
+        "enlace": "VER TODOS → #/catalogo?cat=pantalon",
+        "contenido": "4 prendas en grilla pegada (incluye shorts si hay pocos pantalones).",
+        "estilo": "título Playfair; tarjeta_producto en carrusel horizontal (celular) / 4 en fila (escritorio)"
+      },
+      {
+        "id": "foto_editable_3",
+        "tipo": "fotografia_editable",
+        "formato": "a todo el ancho; escritorio 21:9, celular 4:5 (se suben 2 imágenes)",
+        "editable_desde_admin": [
+          "imagen escritorio",
+          "imagen celular",
+          "texto pequeño (opcional)",
+          "titular",
+          "texto del botón",
+          "enlace del botón",
+          "posición del texto: abajo-izquierda | centro"
+        ],
+        "ejemplo": {
+          "nombre": "Ver todo el catálogo",
+          "boton": "VER TODO EL CATÁLOGO",
+          "enlace": "#/catalogo"
+        },
+        "estilo": "Texto blanco sobre la foto con degradado oscuro sutil solo detrás del texto. Si se deja el titular vacío, la foto sale sola (tipo campaña).",
+        "n": 10,
+        "nota": "Esta es la invitación final a comprar: titular sugerido 'Todo lo que te queda, en un solo lugar'."
+      },
+      {
+        "n": 11,
+        "id": "visitanos",
+        "titulo": "VISÍTANOS",
+        "escritorio": "Dos columnas: izquierda video del showroom físico (16:9); derecha: 'Ven a medirte con calma' + ciudad/sector + horario + botones AGENDAR VISITA POR WHATSAPP y CÓMO LLEGAR + mapa pequeño.",
+        "celular": "Video 4:5 a todo el ancho, debajo el texto y los 2 botones a todo el ancho, mapa debajo.",
+        "video": {
+          "formato": "MP4 H.264, 20-30 s, sin audio, ≤ 8 MB, con imagen de portada (poster)",
+          "reproduccion": "autoplay muted loop playsinline; se carga solo cuando la sección aparece en pantalla (lazy)",
+          "contenido_sugerido": "recorrido lento por el showroom: perchero, prendas, espejo, empaque con logo"
+        },
+        "mapa": "iframe de Google Maps embebido (gratis, sin API) cargado de forma diferida",
+        "editable_desde_admin": [
+          "video",
+          "portada",
+          "texto",
+          "sector/barrio",
+          "horario",
+          "enlace de Google Maps",
+          "mostrar mapa sí/no"
+        ],
+        "privacidad": "El showroom es en casa: se recomienda mostrar solo barrio/sector y enviar la dirección exacta por WhatsApp al agendar. 'Mostrar mapa' viene apagado por defecto."
+      },
+      {
+        "n": 12,
+        "id": "instagram",
+        "titulo": "@CURVY.VUP",
+        "contenido": "6 fotos pegadas (celular 3x2, escritorio 6x1) + botón SÍGUENOS EN INSTAGRAM",
+        "fuente": "fotos subidas desde el admin con su enlace al post (sin API de Instagram, sin costo)"
+      },
+      {
+        "n": 13,
+        "id": "frases",
+        "tipo": "slider de frases",
+        "formato": "componente banda_frase (rectángulo redondeado Deep Blush con márgenes de 16px, no a todo el ancho), frase en Parisienne Silk, subtítulo 'Desde la talla S hasta la 4XL', botón 'Conoce más →' a Quiénes somos",
+        "comportamiento": "cambia cada 4 s con fundido; deslizable; puntos indicadores; se pausa al tocar",
+        "frases_iniciales": [
+          "Moda para todas",
+          "Te queda. Y te queda hermoso.",
+          "Moda que abraza cada curva",
+          "Cero sofoco, puro estilo",
+          "Vístete en modo jefa"
+        ],
+        "editable_desde_admin": "lista de frases (máx. 6)"
+      },
+      {
+        "n": 14,
+        "id": "quienes_somos",
+        "titulo": "QUIÉNES SOMOS",
+        "escritorio": "Dos columnas: foto de Lau o del equipo/empaque (3:4) + texto.",
+        "celular": "Foto arriba, texto debajo.",
+        "texto_sugerido": "Curvy VUP nació en Valledupar en 2023 con una idea sencilla: que encontrar ropa linda en tu talla no sea una pelea. Elegimos cada prenda pensando en cuerpos reales y en el calor de nuestra tierra: telas frescas, hormas que acompañan tus curvas y tallas de la S a la 4XL. Te asesoramos con tus medidas, enviamos a toda Colombia y, si algo no te queda, lo cambiamos. Porque aquí la idea es una: que te mires y te encante lo que ves.",
+        "cifras_opcionales": [
+          "Desde 2023",
+          "Tallas S a 4XL",
+          "Envíos a toda Colombia"
+        ],
+        "boton": "ESCRÍBENOS",
+        "editable_desde_admin": [
+          "foto",
+          "texto",
+          "cifras"
+        ]
+      },
+      {
+        "n": 15,
+        "id": "footer",
+        "contenido": "Fondo Rich Wood, texto Silk, títulos de columna en Cashmere suave; columnas como en v3; en celular acordeones; deja espacio para el menú inferior."
+      }
+    ],
+    "barra_compra_rapida": {
+      "cuando_aparece": "al tocar el botón de carrito de cualquier tarjeta de producto (no aparece sola)",
+      "posicion": "fija justo encima del menú inferior, radio 22, fondo Silk claro, sombra",
+      "contenido": "miniatura · nombre (1 línea) · precio Deep Blush · fila de tallas disponibles (obligatorio elegir) · cantidad − 1 + · botón primario 'Agregar al carrito'",
+      "si_no_elige_talla": "las tallas tiemblan suave y aparece 'Elige tu talla' + enlace 'No sé mi talla' (guía)",
+      "al_agregar": "la barra se cierra, el contador del carrito sube con una pequeña animación y aparece aviso 'Agregada 🤍 Ver carrito'",
+      "cerrar": "✕ o deslizar hacia abajo"
+    }
+  },
+  "showroom_virtual": {
+    "nombre_visible": "EN MI CUERPO",
+    "concepto": "Dos formas, ambas simples: (A) MODO EN MI CUERPO: un interruptor que cambia las fotos del catálogo y de la ficha por la modelo con el cuerpo elegido. Es la forma principal porque la clienta navega igual que siempre. (B) VISTA SHOWROOM: pantalla completa opcional para pasar prendas deslizando, como un probador. Las imágenes son pre-generadas con IA (cero costo).",
+    "principio_tecnico": "No se 'superpone' ropa en tiempo real. Cada prenda tiene una foto por tipo de cuerpo, con la MISMA modelo, MISMA pose y MISMO encuadre, así el cambio se ve como un probador real con un fundido.",
+    "tipos_de_cuerpo": [
+      {
+        "id": "reloj_arena",
+        "nombre": "Reloj de arena",
+        "como_reconocerlo": "Busto y caderas de ancho parecido y cintura marcada.",
+        "te_resalta": [
+          "Prendas que marcan la cintura",
+          "Escotes en V y cruzados",
+          "Telas con caída que acompañan la curva"
+        ],
+        "busca": "fruncido o cinturón en la cintura, vestidos cruzados, pantalón de tiro alto"
+      },
+      {
+        "id": "pera",
+        "nombre": "Pera",
+        "como_reconocerlo": "Caderas y muslos más anchos que los hombros.",
+        "te_resalta": [
+          "Detalles arriba: mangas trabajadas, escotes, encaje",
+          "Faldas en A y vuelo desde la cintura",
+          "Pantalón recto o bota amplia"
+        ],
+        "busca": "blusas con volumen en hombros, vestidos con vuelo, colores claros arriba"
+      },
+      {
+        "id": "manzana",
+        "nombre": "Manzana",
+        "como_reconocerlo": "El volumen se concentra en la zona media; piernas proporcionalmente más delgadas.",
+        "te_resalta": [
+          "Escotes en V que alargan",
+          "Corte imperio y telas fluidas",
+          "Mostrar piernas: shorts y vestidos sobre la rodilla"
+        ],
+        "busca": "blusas sueltas de caída, vestidos imperio, capas abiertas"
+      },
+      {
+        "id": "rectangulo",
+        "nombre": "Rectángulo",
+        "como_reconocerlo": "Hombros, cintura y caderas de ancho similar.",
+        "te_resalta": [
+          "Prendas que crean cintura: cinturones, fruncidos, cortes peplum",
+          "Volantes y texturas",
+          "Conjuntos de dos piezas"
+        ],
+        "busca": "peplum, vestidos con cinturón, conjuntos"
+      },
+      {
+        "id": "triangulo_invertido",
+        "nombre": "Triángulo invertido",
+        "como_reconocerlo": "Hombros y busto más anchos que las caderas.",
+        "te_resalta": [
+          "Volumen abajo: faldas con vuelo, pantalón palazzo",
+          "Escotes en V profundos",
+          "Hombros limpios, sin hombreras"
+        ],
+        "busca": "palazzo, faldas amplias, estampados abajo"
+      }
+    ],
+    "quiz_descubre_tu_cuerpo": {
+      "titulo": "Descubre tu tipo de cuerpo en 3 preguntas",
+      "preguntas": [
+        {
+          "id": "q1",
+          "texto": "Frente al espejo, ¿qué es más ancho?",
+          "opciones": [
+            {
+              "texto": "Mis caderas",
+              "suma": {
+                "pera": 2
+              }
+            },
+            {
+              "texto": "Mis hombros o busto",
+              "suma": {
+                "triangulo_invertido": 2,
+                "manzana": 1
+              }
+            },
+            {
+              "texto": "Son parecidos",
+              "suma": {
+                "reloj_arena": 1,
+                "rectangulo": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "q2",
+          "texto": "¿Tu cintura se marca?",
+          "opciones": [
+            {
+              "texto": "Sí, bastante",
+              "suma": {
+                "reloj_arena": 2,
+                "pera": 1
+              }
+            },
+            {
+              "texto": "Un poco",
+              "suma": {
+                "rectangulo": 1,
+                "triangulo_invertido": 1
+              }
+            },
+            {
+              "texto": "Casi no",
+              "suma": {
+                "manzana": 2,
+                "rectangulo": 1
+              }
+            }
+          ]
+        },
+        {
+          "id": "q3",
+          "texto": "¿Dónde sientes que se acumula más volumen?",
+          "opciones": [
+            {
+              "texto": "Caderas y muslos",
+              "suma": {
+                "pera": 2
+              }
+            },
+            {
+              "texto": "Abdomen",
+              "suma": {
+                "manzana": 2
+              }
+            },
+            {
+              "texto": "Busto y espalda",
+              "suma": {
+                "triangulo_invertido": 2
+              }
+            },
+            {
+              "texto": "Parejo en todo el cuerpo",
+              "suma": {
+                "reloj_arena": 1,
+                "rectangulo": 2
+              }
+            }
+          ]
+        }
+      ],
+      "desempate": "Si hay empate, gana el orden: reloj_arena > pera > manzana > rectangulo > triangulo_invertido",
+      "resultado": "Pantalla con la silueta, 'Eres tipo {nombre}', lista 'te_resalta' y botón 'Ver prendas en mi cuerpo'"
+    },
+    "flujo": [
+      "1. Toca EN MI CUERPO (barra de categorías, banner o botón en la ficha).",
+      "2. Si no ha elegido cuerpo: pantalla '¿Cómo es tu cuerpo?' (un toque).",
+      "3. Llega al catálogo con el interruptor en EN MI CUERPO: todas las fotos que existan para su cuerpo aparecen en la modelo; las demás se ven normales.",
+      "4. Toca una prenda → ficha con la foto en su cuerpo primero → elige talla → PEDIR POR WHATSAPP.",
+      "Opcional: botón 'VER EN PROBADOR' en la ficha abre la vista showroom a pantalla completa."
+    ],
+    "layout_escritorio": {
+      "estructura": "Dos columnas: izquierda 60 % escenario con la modelo; derecha 40 % panel blanco con categoría, nombre (Playfair), precio, tallas, PEDIR POR WHATSAPP, AGREGAR A LA BOLSA y 'Tip para tu cuerpo'.",
+      "debajo": "Tira horizontal de miniaturas de las prendas de la categoría (la activa con borde vino).",
+      "arriba": "Barra de categorías normal del sitio + chip de cuerpo",
+      "nota": "Se elimina el carrusel curvo, el riel lateral y el efecto vidrio de la v1: se veían lindos pero enredaban."
+    },
+    "layout_movil": {
+      "arriba": "← VOLVER · chip 'Mi cuerpo: Caderas anchas' (tocar = cambiar) · bolsa",
+      "centro": "Escenario crudo con la modelo a todo el alto disponible. Deslizar izquierda/derecha = otra prenda. Flechas ‹ › semitransparentes a los lados como respaldo.",
+      "abajo": "Nombre · precio · fila de tallas cuadradas · botón vino a todo el ancho PEDIR POR WHATSAPP",
+      "categorias": "Fila de categorías en MAYÚSCULAS justo debajo de la barra superior",
+      "pista_inicial": "Una vez: mano animada + 'Desliza para ver otra prenda'"
+    },
+    "interacciones": {
+      "cambiar_prenda": "Deslizar o flechas; fundido 250 ms. Precarga anterior y siguiente.",
+      "cambiar_cuerpo": "Tocar el chip → misma pantalla '¿Cómo es tu cuerpo?' → vuelve donde estaba.",
+      "favoritas": "♡ en cada prenda; 'Mis favoritas' en el menú con PEDIR TODAS POR WHATSAPP.",
+      "compartir": "Botón 'ENVIAR A UNA AMIGA' en la ficha (Web Share API).",
+      "comparar": "Se pospone a fase 3; no está en el MVP para no complicar.",
+      "reduced_motion": "Sin animación de la pista; solo texto."
+    },
+    "estados": {
+      "cargando": "Rectángulo crudo del tamaño de la foto (sin saltos de diseño).",
+      "sin_imagen_para_ese_cuerpo": "En el catálogo se ve la foto normal (sin avisos). En la ficha: foto normal + 'Aún no tenemos esta prenda en tu tipo de cuerpo. PÍDENOS UNA FOTO →' (WhatsApp).",
+      "sin_prendas_en_categoria": "'Pronto llegan nuevas pintas para esta categoría 🤍' + botón a otra categoría",
+      "agotada_en_talla": "Chip tachado; al tocarlo: '¿Te avisamos cuando llegue?' → WhatsApp"
+    },
+    "mensaje_whatsapp": {
+      "numero": "573017886206",
+      "plantilla": "Hola Curvy 🤍 Vi en el showroom *{nombre}* ({precio}) y la quiero en talla *{talla}*. Mi tipo de cuerpo es *{cuerpo}*. ¿Está disponible?\n{enlace}",
+      "plantilla_sin_talla": "Hola Curvy 🤍 Me gustó *{nombre}* ({precio}). Soy tipo *{cuerpo}*, ¿me ayudas a elegir la talla?\n{enlace}",
+      "plantilla_favoritas": "Hola Curvy 🤍 Estas son mis favoritas: {lista}. Soy tipo *{cuerpo}*, talla *{talla}*.",
+      "url": "https://wa.me/573017886206?text={encodeURIComponent(mensaje)}"
+    },
+    "avisos_legales_y_honestidad": [
+      "Rótulo fijo: 'Imagen de referencia generada con IA para mostrar la horma aproximada.'",
+      "La prenda en la imagen debe ser fiel a la real (color, largo, escote, tela). Si una imagen no queda fiel, no se publica.",
+      "En la barra de talla: 'Tu talla la confirmamos con tus medidas' (talla y forma del cuerpo son cosas distintas)."
+    ],
+    "elegir_cuerpo_pantalla": {
+      "titulo": "¿Cómo es tu cuerpo?",
+      "subtitulo": "Así te mostramos cada prenda en una modelo parecida a ti.",
+      "opciones": [
+        {
+          "id": "pera",
+          "frase": "Mis caderas son más anchas que mis hombros",
+          "nombre_pequeño": "Pera"
+        },
+        {
+          "id": "reloj_arena",
+          "frase": "Busto y caderas parejos, cintura marcada",
+          "nombre_pequeño": "Reloj de arena"
+        },
+        {
+          "id": "manzana",
+          "frase": "Mi volumen está más en el abdomen",
+          "nombre_pequeño": "Manzana"
+        },
+        {
+          "id": "rectangulo",
+          "frase": "Hombros, cintura y caderas parecidos",
+          "nombre_pequeño": "Rectángulo"
+        },
+        {
+          "id": "triangulo_invertido",
+          "frase": "Mis hombros son más anchos que mis caderas",
+          "nombre_pequeño": "Triángulo invertido"
+        }
+      ],
+      "formato": "Lista vertical: foto pequeña de la modelo base de ese cuerpo (o silueta) a la izquierda + frase grande + nombre pequeño en gris. Un toque y listo (sin botón de confirmar).",
+      "enlaces_inferiores": [
+        "No estoy segura → quiz de 3 preguntas",
+        "Prefiero ver todo → cierra sin elegir"
+      ],
+      "orden": "Pera, reloj de arena y manzana primero (los más comunes en plus size)"
+    },
+    "tipos_de_cuerpo_nota": "Los textos 'te_resalta' y 'busca' se muestran solo en el 'Tip para tu cuerpo' de la ficha, nunca como bloque largo.",
+    "siluetas": {
+      "estilo": "SVG originales rellenos en Rich Wood, frontal, sin rostro, proporciones claras de cada forma; mismo alto y grosor en las 5",
+      "archivo": "src/assets/siluetas/{cuerpo}.svg"
+    }
+  },
+  "produccion_de_imagenes_showroom": {
+    "costo": "0: se generan con la app de imagen de Gemini (u otra gratuita) y se les quita el fondo con un script gratuito (rembg) en el computador.",
+    "flujo_recomendado": [
+      "1. Generar la ESCENA vacía del showroom una sola vez (fondo de toda la experiencia).",
+      "2. Generar 5 'modelos base' (una por tipo de cuerpo) con la modelo fija, misma pose y encuadre, con ropa base ajustada color crudo, sobre fondo gris liso.",
+      "3. Para cada prenda: image-to-image con imagen 1 = modelo base del cuerpo, imagen 2 = foto real de la prenda. Corregir SOLO la ropa.",
+      "4. Quitar fondo con rembg → WebP con transparencia.",
+      "5. Subir desde el panel admin a la prenda, en el espacio del cuerpo correspondiente."
+    ],
+    "fases_de_volumen": {
+      "fase_1": "10 prendas más vendidas × 3 cuerpos (reloj_arena, pera, manzana) = 30 imágenes",
+      "fase_2": "Las 10 anteriores × 5 cuerpos + cada prenda nueva con al menos 3 cuerpos",
+      "regla": "Prendas de construcción compleja (smocking, gasa con forro, encaje, asimetrías) cuestan muchos intentos: para esas, foto real en el showroom de casa y se muestran con el fallback."
+    },
+    "especificacion_archivo": {
+      "formato": "WebP con transparencia",
+      "proporcion": "3:4",
+      "tamaño": "1200x1600 px",
+      "peso_max": "180 KB",
+      "encuadre": "modelo centrada, cabeza a 6 % del borde superior, pies a 4 % del inferior, mismos puntos en TODAS las imágenes",
+      "ruta_storage": "prendas/{prendaId}/showroom/{cuerpo}.webp",
+      "escenario": "showroom/escenario-escritorio.webp (16:9, 2400x1350, ≤ 250 KB) y showroom/escenario-movil.webp (9:16, 1080x1920, ≤ 200 KB)"
+    },
+    "prompt_escenario": {
+      "task": "escenario_showroom_curvy_vacio",
+      "formato": "16:9 (repetir en 9:16 para celular)",
+      "style": "fotografía real de interiores captada con cámara física, NO render 3D, NO ilustración",
+      "escena": {
+        "espacio": "showroom boutique interior de estilo mediterráneo-caribeño, amplio y vacío, sin personas",
+        "pared": "estuco liso color blush #E8C3BE con arcos, luz cálida desde una ventana superior",
+        "piso": "piedra rosada muy clara, mate",
+        "decoracion": [
+          "a la derecha una planta verde en matera de cerámica crudo",
+          "lámparas colgantes cálidas desenfocadas al fondo",
+          "centro completamente despejado para la modelo"
+        ],
+        "luz": "cálida 4800K, suave, de arriba hacia abajo, con sombras tenues en el piso",
+        "composicion": "cámara frontal a la altura de la cintura de una persona, el centro del cuadro vacío y bien iluminado"
+      },
+      "negative_prompt": [
+        "personas, maniquíes",
+        "ropa colgada, perchas, exhibidores",
+        "texto, logos, marcas de agua",
+        "render 3D, CGI, ilustración",
+        "colores sobresaturados",
+        "objetos en el centro de la imagen"
+      ]
+    },
+    "prompt_modelo_base": {
+      "task": "modelo_base_showroom_{cuerpo}",
+      "formato": "3:4",
+      "nota": "Generar una vez por tipo de cuerpo. Mantener IGUAL rostro, cabello, piel, pose, cámara y fondo; solo cambia el bloque cuerpo.",
+      "style": "fotografía real captada con cámara física, NO generada, NO ilustración, NO render 3D, NO arte digital, NO animación",
+      "model": {
+        "genero": "mujer",
+        "etnia": "latina colombiana afrodescendiente, de la costa caribe, rasgos naturales no idealizados",
+        "edad_aparente": "25-32 años",
+        "talla": "2XL / plus size real",
+        "rostro": {
+          "forma": "rostro redondo de mejillas llenas y mandíbula suave",
+          "ojos": "oscuros, almendrados, de mirada cálida",
+          "cejas": "pobladas y definidas, de arco suave",
+          "nariz": "de base ancha y punta redondeada",
+          "labios": "carnosos, de contorno definido",
+          "expresion": "sonrisa serena y segura, mirada directa a cámara"
+        },
+        "cuerpo": "{VER cuerpos_por_tipo}",
+        "piel": "morena media cálida, con textura real visible: poros, lunares, vellos finos, brillo natural, sin airbrush",
+        "cabello": "negro intenso, muy largo hasta la cintura, liso con ondas suaves en las puntas, recogido detrás de los hombros para no tapar la prenda",
+        "maquillaje": "natural luminoso, ojos en tonos tierra, labios nude rosado"
+      },
+      "cuerpos_por_tipo": {
+        "reloj_arena": "cuerpo plus size real con busto y caderas de ancho similar y cintura claramente definida; abdomen suave, brazos llenos, muslos gruesos que se tocan",
+        "pera": "cuerpo plus size real con caderas y muslos notablemente más anchos que los hombros, busto moderado, cintura definida, glúteos amplios",
+        "manzana": "cuerpo plus size real con volumen concentrado en el abdomen y la zona media, cintura poco definida, busto amplio, piernas proporcionalmente más delgadas",
+        "rectangulo": "cuerpo plus size real con hombros, cintura y caderas de ancho similar, cintura poco marcada, silueta recta, abdomen suave",
+        "triangulo_invertido": "cuerpo plus size real con hombros anchos y busto amplio, caderas más estrechas en proporción, piernas más delgadas"
+      },
+      "ropa_base": "camiseta básica ajustada de algodón y leggings, ambos color crudo liso, sin logos, descalza o con sandalia nude simple",
+      "pose": "de pie de frente, cuerpo completo, peso en una pierna, brazos relajados ligeramente separados del cuerpo, manos abiertas a los lados, mirada a cámara. Pose IDÉNTICA en los 5 cuerpos.",
+      "camera": {
+        "lente": "85mm fijo",
+        "apertura": "f/5.6",
+        "iso": "200",
+        "altura": "a la altura de la cintura de la modelo",
+        "encuadre": "cuerpo completo centrado, cabeza a 6 % del borde superior, pies a 4 % del borde inferior"
+      },
+      "fondo": "ciclorama liso de estudio gris claro #DAD7D2, sin sombras fuertes (para quitar el fondo fácil)",
+      "lighting": "softbox octabox grande frontal a 45° + relleno lateral suave + rebote inferior, 5500K, un lado del cuerpo levemente más iluminado",
+      "negative_prompt": [
+        "ilustración, render 3D, CGI, arte digital, anime",
+        "look de inteligencia artificial, piel de plástico o cera, airbrush",
+        "rostro excesivamente simétrico o idealizado",
+        "cabello en masa sólida o tapando el torso",
+        "cuerpo adelgazado o de talla estándar, cintura marcada artificialmente",
+        "manos deformes, dedos extra",
+        "collage, varias tomas, varios paneles",
+        "texto, logos, marcas de agua",
+        "pies o cabeza cortados por el borde"
+      ]
+    },
+    "prompt_vestir_prenda": {
+      "task": "vestir_modelo_base_{cuerpo}_con_{prenda}",
+      "modo": "image-to-image. Partir de la IMAGEN 1 y cambiar ÚNICAMENTE la ropa por la prenda de la IMAGEN 2. NO regenerar la escena.",
+      "imagenes_de_entrada": {
+        "imagen_1": "modelo base del cuerpo {cuerpo} (va PRIMERO)",
+        "imagen_2": "foto real de la prenda {nombre} (va SEGUNDO)"
+      },
+      "conservar_sin_cambios": {
+        "elementos": [
+          "rostro y expresión",
+          "cabello",
+          "tono y textura de piel",
+          "proporciones exactas del cuerpo {cuerpo}",
+          "pose y posición de brazos y pies",
+          "encuadre y tamaño de la modelo",
+          "fondo gris liso",
+          "iluminación"
+        ]
+      },
+      "corregir": {
+        "prenda": "{descripción detallada: tipo, color exacto, tela, largo, escote, mangas, detalles}",
+        "horma": "la prenda debe caer como caería en un cuerpo {cuerpo} real de talla 2XL: tensión, pliegues y caída coherentes con ese cuerpo",
+        "complemento": "si la prenda es solo superior, combinar con pantalón o short neutro crudo/arena; si es solo inferior, con blusa básica crudo"
+      },
+      "must_preserve": [
+        "{detalles críticos de la prenda: asimetrías, encaje, frunce, botones}"
+      ],
+      "denoise": "0.3 a 0.4 (con máscara sobre la ropa si la herramienta lo permite)",
+      "negative_prompt": [
+        "cambio de rostro o de cuerpo",
+        "cuerpo adelgazado",
+        "prenda distinta a la imagen 2",
+        "tela plana sin trama",
+        "collage",
+        "texto, logos"
+      ]
+    },
+    "quitar_fondo": {
+      "herramienta": "rembg (Python, gratis, corre local)",
+      "comando": "rembg p entrada/ salida/  (luego convertir a WebP 1200x1600 calidad 82)",
+      "nota": "Claude Code puede dejar listo scripts/quitar-fondo.py para procesar una carpeta completa."
+    },
+    "prompt_hero": {
+      "task": "hero_probador_virtual_curvy",
+      "formato": "celular 2:3 (1080x1620) y escritorio 16:9; dejar el lado DERECHO despejado para el texto",
+      "style": "fotografía real captada con cámara física, NO generada, NO ilustración, NO render 3D",
+      "model": "modelo fija de Curvy VUP (bloque 'model' de prompt_modelo_base), talla 2XL, cuerpo plus size real",
+      "outfit": "blusa cruzada color vino profundo #54110F con mangas abullonadas y lazo lateral, jean tiro alto color arena claro; aretes dorados pequeños",
+      "pose": "plano americano desde medio muslo, cuerpo girado levemente, una mano acomodando el cabello, la otra apoyada en la cadera, sonrisa serena mirando a cámara; ubicada en el TERCIO IZQUIERDO del cuadro",
+      "escena": "boutique interior con arcos de estuco color blush #E8C3BE, piso de piedra rosada clara, plantas verdes en materas de cerámica, lámparas colgantes de luz cálida desenfocadas al fondo",
+      "luz": "cálida 4500K, suave, ventana lateral izquierda, brillo dorado sutil en el cabello",
+      "color": "gradación cálida en tonos piel, blush y vino que armonice con Silk Beach #F7E4D7; sin saturar",
+      "camera": {
+        "lente": "85mm",
+        "apertura": "f/2.8",
+        "altura": "a la altura del pecho"
+      },
+      "negative_prompt": [
+        "ilustración, render 3D, CGI",
+        "piel de plástico, airbrush",
+        "cuerpo adelgazado o de talla estándar",
+        "texto, logos, marcas de agua",
+        "objetos o personas en el lado derecho del cuadro",
+        "colores sobresaturados, rosa neón",
+        "collage, varios paneles"
+      ]
+    },
+    "prompt_categorias": "Mismo bloque de modelo + escena de arcos blush; cuerpo completo de frente, mano en la cadera; un outfit por categoría; formato 3:4; misma luz en todas para que el carrusel se vea parejo."
+  },
+  "catalogo": {
+    "layout": "Estilo Mattelsa: grilla pegada a todo el ancho (celular 2 columnas, escritorio 4), fondo blanco, sin sidebar. Arriba: título de categoría en MAYÚSCULAS + número de prendas.",
+    "filtros": [
+      {
+        "id": "talla",
+        "tipo": "chips S M L XL 2XL 3XL 4XL",
+        "default": "talla guardada en curvy_talla"
+      },
+      {
+        "id": "cuerpo",
+        "tipo": "chip 'Le queda a mi cuerpo ({nombre})'",
+        "logica": "prendas cuyo cuerposRecomendados incluye el cuerpo guardado"
+      },
+      {
+        "id": "categoria",
+        "tipo": "lista"
+      },
+      {
+        "id": "precio",
+        "tipo": "rangos: hasta $60.000 · $60.000-$100.000 · más de $100.000"
+      },
+      {
+        "id": "cero_sofoco",
+        "tipo": "interruptor 'Telas frescas'"
+      },
+      {
+        "id": "showroom",
+        "tipo": "interruptor 'Disponible en el showroom'"
+      }
+    ],
+    "ordenar": [
+      "Recientes",
+      "Más pedidas",
+      "Precio: menor a mayor",
+      "Precio: mayor a menor",
+      "En oferta"
+    ],
+    "tarjeta": "Ver tokens_ui.componentes.producto_en_grilla. En modo EN MI CUERPO muestra la imagen del cuerpo elegido; si no existe, la foto normal.",
+    "filtros_en_movil": "Los 3 controles de arriba quedan fijos bajo la barra de categorías al hacer scroll.",
+    "controles_arriba": [
+      "Fila de categorías: TODO · VESTIDOS · BLUSAS · CAMISETAS · PANTALONES · SHORTS · CONJUNTOS · OFERTAS",
+      "Fila de tallas S–4XL",
+      "Interruptor PRODUCTO | EN MI CUERPO + botón FILTRAR Y ORDENAR"
+    ],
+    "paginacion": "Carga de 12 en 12 al bajar (scroll infinito) con 'Has visto 24 de 38'."
+  },
+  "ficha_producto": {
+    "secciones": [
+      "Galería a todo el ancho que se desliza; puntos indicadores. Si hay cuerpo elegido, la primera foto es EN SU CUERPO con etiqueta pequeña 'En cuerpo tipo pera'.",
+      "Nombre (Playfair) · precio vino (oferta: rosa + tachado)",
+      "TALLA: cuadros grandes; debajo enlace 'No sé mi talla' → guía de medidas en hoja inferior",
+      "Botón vino a todo el ancho PEDIR POR WHATSAPP · debajo botón blanco AGREGAR A LA BOLSA",
+      "Fila de 2 enlaces: VER EN PROBADOR · ENVIAR A UNA AMIGA",
+      "Acordeones cerrados: TIP PARA TU CUERPO · DESCRIPCIÓN · TELA Y CUIDADOS · ENVÍOS, PAGOS Y CAMBIOS",
+      "COMBÍNALA CON (fase 3): 4 prendas en grilla pegada",
+      "En celular, al bajar, barra fija con precio + PEDIR POR WHATSAPP"
+    ]
+  },
+  "guia_de_tallas": {
+    "estructura": [
+      "Título GUÍA DE TALLAS + 'Talla y forma del cuerpo son cosas distintas: aquí encuentras tu talla; en el showroom, tu forma.'",
+      "CÓMO MEDIRTE: 3 pasos con ilustración de línea (busto, cintura, cadera) con cinta métrica",
+      "CALCULADORA: 3 campos en cm (busto, cintura, cadera) → 'Tu talla Curvy es 2XL' + botón VER PRENDAS EN MI TALLA (filtra el catálogo)",
+      "TABLA de medidas S a 4XL en cm (en celular, tabla con la columna de talla fija y scroll horizontal)",
+      "¿ENTRE DOS TALLAS? consejo + botón TE ASESORAMOS POR WHATSAPP (mensaje con sus medidas ya escritas)"
+    ],
+    "tabla": {
+      "columnas": [
+        "Talla",
+        "Busto (cm)",
+        "Cintura (cm)",
+        "Cadera (cm)"
+      ],
+      "filas": [
+        "S",
+        "M",
+        "L",
+        "XL",
+        "2XL",
+        "3XL",
+        "4XL"
+      ],
+      "valores": "LLENAR con las medidas reales de tus proveedores; editable desde el admin. No usar tablas genéricas.",
+      "logica_calculadora": "elegir la talla más pequeña que cubra las 3 medidas; si cadera y busto dan tallas distintas, mostrar ambas y sugerir WhatsApp"
+    }
+  },
+  "diagnostico_web_actual": [
+    {
+      "problema": "Barra superior con texto en movimiento constante",
+      "efecto": "Distrae y no se alcanza a leer",
+      "solucion": "Texto fijo que rota cada 5 s con fundido (o estático): 'Envíos a toda Colombia · Cambios en 5 días'"
+    },
+    {
+      "problema": "'Lo Más Nuevo' y el catálogo completo muestran las mismas prendas una tras otra",
+      "efecto": "La home se siente repetida y larga",
+      "solucion": "Home con 4 novedades + botón 'Ver todo'. El catálogo completo vive en su propia vista"
+    },
+    {
+      "problema": "Demasiado rosa: barra vino, fondos rosados en 3 secciones, botones rosa intenso y degradado",
+      "efecto": "El color compite con la ropa (en su mayoría cacao, arena, nácar)",
+      "solucion": "Aplicar 60-30-10: 60 % crudo, 30 % arena/tierra, 10 % vino solo en acciones"
+    },
+    {
+      "problema": "Los títulos se ven en una serif tipo Times",
+      "efecto": "Pierde el aire editorial",
+      "solucion": "Verificar que Playfair Display cargue (preload + font-display: swap)"
+    },
+    {
+      "problema": "Burbuja '¿Necesitas ayuda?' + botón de WhatsApp tapan precios y fotos en celular",
+      "efecto": "Estorba justo donde se decide la compra",
+      "solucion": "Quitar la burbuja; dejar solo el botón de WhatsApp 52px, que se oculta cuando aparece la barra de compra fija"
+    },
+    {
+      "problema": "'Las más pedidas' usa botones 'Pedir' rosa intenso distintos al resto de tarjetas",
+      "efecto": "Componentes inconsistentes",
+      "solucion": "Una sola tarjeta de producto para toda la web"
+    },
+    {
+      "problema": "Bloque degradado con 'Envíos a toda Colombia' repetido dos veces y sin jerarquía",
+      "efecto": "Parece relleno",
+      "solucion": "Reemplazar por una franja de garantías con íconos de línea"
+    },
+    {
+      "problema": "'Cómo comprar' con emojis de distintos estilos",
+      "efecto": "Se ve poco profesional",
+      "solucion": "Íconos de línea en vino, mismo trazo"
+    },
+    {
+      "problema": "'Elige tu estilo' mezcla un ícono con dos fotos y solo tiene 3 categorías",
+      "efecto": "Inconsistente y corto",
+      "solucion": "Fotos de igual encuadre para 5-6 categorías"
+    },
+    {
+      "problema": "No hay prueba social ni ayuda para elegir talla/forma",
+      "efecto": "No se derriba el miedo #3: 'comprar online y que no sirva'",
+      "solucion": "Showroom por cuerpo + guía de medidas + fotos reales de clientas"
+    }
+  ],
+  "principios_de_diseno": {
+    "mobile_first": "Diseñar primero para 360-430 px (la mayoría de clientas entra desde el celular por WhatsApp/Instagram). Escritorio es la versión ampliada.",
+    "una_accion_principal_por_pantalla": "Un solo botón primario (vino) por vista. Lo demás es secundario (contorno) o enlace.",
+    "jerarquia": "Foto > nombre > precio > tallas > acción. Nada de badges encima de las fotos.",
+    "pocas_opciones": "Ley de Hick: máximo 5 tipos de cuerpo, 6 categorías y 7 tallas visibles a la vez.",
+    "consistencia": "Un sistema de componentes (tarjeta, chip, botón, hoja inferior) reutilizado en toda la web.",
+    "tocables": "Áreas táctiles mínimo 44x44 px y 8 px de separación.",
+    "contraste": "WCAG AA: texto normal ≥ 4,5:1, texto grande ≥ 3:1.",
+    "rendimiento": "Core Web Vitals: LCP < 2,5 s, CLS < 0,1, INP < 200 ms. Imágenes WebP con width/height, lazy-loading y precarga de la siguiente prenda del showroom.",
+    "movimiento": "Transiciones de 200-350 ms con easing suave. Respetar prefers-reduced-motion (sin animaciones, solo fundidos).",
+    "reticula": "Espaciado en múltiplos de 8 px. Fotos y banners a sangre (sin márgenes); textos con margen lateral de 16 px en celular y 48 px en escritorio.",
+    "honestidad": "Las imágenes del showroom se rotulan como referencia generada con IA. Solo testimonios, cifras de 'más pedidas' y avisos de stock REALES."
+  },
+  "marca": {
+    "voz": "Costeña, tranquila, empoderada fina. Lujo silencioso con calidez del Caribe.",
+    "palabras_prohibidas": [
+      "gordita",
+      "llenita",
+      "disimular",
+      "esconder",
+      "estilizar",
+      "te adelgaza",
+      "MAYÚSCULAS GRITADAS"
+    ],
+    "emoji_de_marca": "🤍",
+    "estructura_descripcion_producto": "sensación → detalle → con qué se usa → tallas",
+    "nombres_de_producto": "tipo de prenda + nombre corto, máximo 40 caracteres (ej. 'Vestido Cacao')",
+    "conceptos_clave_en_web": [
+      "Cero Sofoco (telas frescas para 38 °C)",
+      "La pinta completa",
+      "1 prenda = varios looks",
+      "Asesoría con tus medidas"
+    ]
+  },
+  "paleta": {
+    "regla": "60-30-10",
+    "fuente": "Paleta Ruby Signorelli: Deep Blush, Cashmere, Rich Wood, Silk Beach",
+    "colores": [
+      {
+        "token": "--c-silk",
+        "hex": "#F7E4D7",
+        "nombre": "Silk Beach",
+        "rol": "60 % — fondo general de la web y del hero"
+      },
+      {
+        "token": "--c-silk-claro",
+        "hex": "#FBF1EA",
+        "nombre": "Silk claro (derivado)",
+        "rol": "tarjetas de producto, categorías y siluetas; chips inactivos"
+      },
+      {
+        "token": "--c-blush",
+        "hex": "#E8C3BE",
+        "nombre": "Blush medio (derivado)",
+        "rol": "secciones alternas, bordes suaves, fondo del escenario del showroom"
+      },
+      {
+        "token": "--c-cashmere",
+        "hex": "#F39FA9",
+        "nombre": "Cashmere",
+        "rol": "30 % decorativo: corazones de línea, subrayados manuscritos, punto de 'activo', fondo de la etiqueta 'Nuevo', tallas seleccionadas en tono suave. NUNCA texto"
+      },
+      {
+        "token": "--c-cashmere-suave",
+        "hex": "#FBDDE0",
+        "nombre": "Cashmere suave (derivado)",
+        "rol": "fondo de la pastilla 'PRUEBA ANTES DE COMPRAR', hover de tarjetas"
+      },
+      {
+        "token": "--c-wood",
+        "hex": "#30160F",
+        "nombre": "Rich Wood",
+        "rol": "texto principal, títulos, siluetas de cuerpo, íconos"
+      },
+      {
+        "token": "--c-wood-suave",
+        "hex": "#7A5A52",
+        "nombre": "Madera suave (derivado)",
+        "rol": "texto secundario: precios tachados, tallas, descripciones cortas"
+      },
+      {
+        "token": "--c-deep",
+        "hex": "#54110F",
+        "nombre": "Deep Blush",
+        "rol": "10 % — botón primario, precio, etiquetas de oferta, ícono activo del menú, banda de frases, footer"
+      },
+      {
+        "token": "--c-deep-hover",
+        "hex": "#3F0C0B",
+        "nombre": "Deep oscuro (derivado)",
+        "rol": "hover / pressed del botón primario"
+      },
+      {
+        "token": "--c-whatsapp",
+        "hex": "#25D366",
+        "rol": "SOLO el ícono de WhatsApp"
+      }
+    ],
+    "contrastes_verificados": [
+      "Rich Wood sobre Silk Beach 13,7:1 ✔",
+      "Deep Blush sobre Silk Beach 11,6:1 ✔",
+      "Silk Beach sobre Deep Blush 11,6:1 ✔ (texto de botones y banda de frases)",
+      "Deep Blush sobre Cashmere 7,1:1 ✔ (etiqueta 'Nuevo')",
+      "Madera suave sobre Silk Beach 5,0:1 ✔",
+      "Cashmere sobre Silk Beach 1,6:1 ✘ → por eso Cashmere nunca lleva texto ni se usa como texto"
+    ],
+    "armonia": [
+      "Cada pantalla: fondo Silk + texto Wood + un solo elemento Deep (el botón principal).",
+      "Cashmere aparece en pequeño y repetido (corazones, subrayados, punto activo): da el toque rosado sin cansar.",
+      "Las fotos se producen en tonos piel, blush y vino para que la paleta continúe dentro de la imagen.",
+      "Prendas de color fuerte se muestran sobre tarjeta Silk claro, nunca sobre Cashmere."
+    ],
+    "prohibido": "Cashmere como fondo de secciones grandes o como texto; Deep Blush en más de un botón por bloque; blanco puro de fondo general; degradados entre colores de la paleta (solo velos suaves sobre fotos)."
+  },
+  "tipografia": {
+    "display": {
+      "familia": "Playfair Display",
+      "pesos": [
+        500,
+        600
+      ],
+      "uso": "titular del hero ('Probador Virtual'), títulos de sección ('Explora nuestras categorías'), nombre en la ficha"
+    },
+    "manuscrita": {
+      "familia": "Parisienne (Google Fonts)",
+      "uso": "UNA frase corta por pantalla: '¡Míralo en tu cuerpo!', 'Moda para todas', firma bajo el logo. Nunca precios, botones ni información",
+      "tamaño": "movil 24-30px, color Deep Blush, subrayado curvo Cashmere"
+    },
+    "texto": {
+      "familia": "DM Sans",
+      "pesos": [
+        400,
+        500,
+        600
+      ],
+      "uso": "botones, precios, tallas, descripciones, menú"
+    },
+    "logo": "Se mantiene el logo actual como SVG en Rich Wood; debajo, en Parisienne: 'Te queda. Y te queda hermoso.'",
+    "escala": [
+      {
+        "token": "hero",
+        "movil": "44px/0.95 Playfair 600",
+        "escritorio": "72px/0.95"
+      },
+      {
+        "token": "titulo_seccion",
+        "movil": "28px/1.05 Playfair 500",
+        "escritorio": "40px/1.05"
+      },
+      {
+        "token": "manuscrita",
+        "movil": "26px Parisienne",
+        "escritorio": "34px"
+      },
+      {
+        "token": "pastilla",
+        "movil": "12px DM Sans 600 MAYÚSCULAS tracking .08em",
+        "escritorio": "13px"
+      },
+      {
+        "token": "nombre_producto",
+        "movil": "14px DM Sans 500",
+        "escritorio": "15px"
+      },
+      {
+        "token": "precio",
+        "movil": "17px DM Sans 700 Deep Blush",
+        "escritorio": "18px"
+      },
+      {
+        "token": "boton",
+        "movil": "16px DM Sans 500",
+        "escritorio": "16px"
+      },
+      {
+        "token": "cuerpo",
+        "movil": "15px/1.5 DM Sans 400",
+        "escritorio": "16px/1.6"
+      },
+      {
+        "token": "menu_inferior",
+        "movil": "12px DM Sans 500",
+        "escritorio": "—"
+      }
+    ]
+  },
+  "tokens_ui": {
+    "espaciado": [
+      4,
+      8,
+      12,
+      16,
+      20,
+      24,
+      32,
+      48,
+      64
+    ],
+    "radios": {
+      "tarjeta": "18px",
+      "tarjeta_silueta": "14px",
+      "contenedor_siluetas": "22px",
+      "boton": "999px",
+      "pastilla": "999px",
+      "foto_dentro_de_tarjeta": "14px 14px 0 0",
+      "menu_inferior": "24px 24px 0 0",
+      "borde_inferior_hero": "curva suave (ellipse) hacia la siguiente sección"
+    },
+    "sombras": {
+      "tarjeta": "0 2px 6px rgba(48,22,15,.06), 0 10px 24px rgba(48,22,15,.08)",
+      "boton": "0 6px 16px rgba(84,17,15,.28)",
+      "menu_inferior": "0 -6px 20px rgba(48,22,15,.08)"
+    },
+    "bordes": "1px rgba(48,22,15,.08) en tarjetas sobre Silk",
+    "movimiento": {
+      "normal": "250ms",
+      "easing": "cubic-bezier(.2,.7,.2,1)",
+      "regla": "fundidos y leves elevaciones; nada rebota"
+    },
+    "componentes": {
+      "pastilla": "fondo Deep Blush, texto Silk, MAYÚSCULAS 12px, alto 30px, padding 0 14px",
+      "boton_primario": "cápsula Deep Blush, texto Silk 16px, alto 52px, ícono → a la derecha, sombra boton",
+      "boton_secundario": "cápsula Silk claro, borde 1px Deep Blush, texto Deep Blush",
+      "tarjeta_silueta": "64x96 px, fondo Silk claro, silueta SVG rellena Rich Wood arriba, nombre 11px abajo; seleccionada = borde 2px Deep Blush + check Cashmere en la esquina",
+      "tarjeta_categoria": "círculo 1/4 del ancho útil en celular (≈80px), fondo Cashmere suave, prenda recortada dentro, pastilla Silk con nombre debajo",
+      "tarjeta_producto": "fondo Silk claro, radio 18, foto 4:5 de modelo con fondo de interior cálido; ♡ en círculo blanco arriba a la derecha; etiqueta opcional arriba a la izquierda ('-20%' Deep Blush texto Silk, 'Nuevo' Cashmere texto Deep); nombre DM Sans 500 15px, precio Deep Blush 700 + tachado Madera suave; fila de tallas en mini-cápsulas (agotadas 30 %); botón circular Deep Blush 44px con carrito abajo a la derecha que abre la barra de compra rápida. Tocar la foto abre la ficha",
+      "banda_frase": "rectángulo redondeado Deep Blush, ícono de percha de línea Silk, frase en Parisienne Silk, subtítulo DM Sans, botón Silk 'Conoce más →'",
+      "menu_inferior": "4 ítems (ver arquitectura.menu_inferior_movil)",
+      "corazon_firma": "corazón de trazo continuo en Cashmere/Deep, junto a títulos (máx. 1 por pantalla)"
+    }
+  },
+  "conversion": {
+    "tacticas": [
+      "Cada CTA de WhatsApp lleva mensaje prellenado con prenda, talla, cuerpo y enlace: la conversación empieza con la venta casi cerrada.",
+      "Cuerpo y talla se recuerdan entre visitas: la segunda vez la web ya está personalizada.",
+      "Enlaces compartibles del showroom para usar en estados de WhatsApp, historias de Instagram y respuestas de Marketplace ('Mírala en tu tipo de cuerpo aquí 👉').",
+      "Urgencia solo real: 'Últimas 2 en 2XL' cuando el stock lo diga; contador de ofertas existente.",
+      "Prueba social real: fotos de clientas con talla y tipo de cuerpo.",
+      "Quitar fricción: sin registro, sin formularios; la bolsa termina en WhatsApp.",
+      "Favoritas → 'Pedir todas por WhatsApp' (aumenta el ticket)."
+    ],
+    "integracion_canales": {
+      "marketplace": "En cada respuesta: enlace directo a la prenda en el showroom.",
+      "instagram": "Link en bio a #/showroom; historia semanal 'Mírate antes de comprar' mostrando el showroom en pantalla.",
+      "whatsapp_estados": "Cada estado de prenda con su enlace #/p/{id}.",
+      "utm": "Agregar ?utm_source=marketplace|instagram|whatsapp al enlace (antes del #) para medir qué canal vende."
+    }
+  },
+  "datos_firestore": {
+    "coleccion": "prendas",
+    "regla": "NO renombrar ni borrar campos existentes (precioVenta, precioOferta, ofertaActiva, ofertaHasta, imagenes, categoria, tallas). Solo AGREGAR campos opcionales.",
+    "campos_nuevos": {
+      "showroom": {
+        "activo": "boolean — aparece en el showroom",
+        "imagenes": {
+          "reloj_arena": "string|null (URL Storage)",
+          "pera": "string|null",
+          "manzana": "string|null",
+          "rectangulo": "string|null",
+          "triangulo_invertido": "string|null"
+        },
+        "orden": "number — posición en el carrusel"
+      },
+      "cuerposRecomendados": "array<string> — ids de tipos de cuerpo a los que más favorece",
+      "notaHorma": "map<cuerpo, string> opcional — ej. { pera: 'El vuelo arranca en la cintura y acompaña tu cadera' }",
+      "ceroSofoco": "boolean",
+      "tela": "string — ej. 'lino viscosa', 'satén'"
+    },
+    "coleccion_nueva_fase_3": {
+      "nombre": "looks",
+      "campos": {
+        "nombre": "string — ej. 'Pinta Tardear Cacao'",
+        "ocasion": "'relajado' | 'tardear' | 'modo_jefa'",
+        "prendaIds": "array<string>",
+        "imagenes": "map<cuerpo, url>",
+        "activo": "boolean"
+      }
+    },
+    "localStorage": {
+      "curvy_cuerpo": "id del tipo de cuerpo",
+      "curvy_talla": "talla habitual",
+      "curvy_favs": "array de prendaIds",
+      "nota": "envolver lecturas/escrituras en try/catch"
+    },
+    "contenido_home": {
+      "coleccion": "contenido",
+      "documento": "home",
+      "campos": {
+        "fotosEditables": "array de 3 {imgDesktop, imgMovil, etiqueta, titular, boton, enlace, posicion, activo}",
+        "visitanos": "{video, poster, texto, sector, horario, mapsUrl, mostrarMapa}",
+        "instagram": "array de 6 {img, enlacePost}",
+        "frases": "array<string> (máx. 6)",
+        "quienesSomos": "{foto, texto, cifras[]}",
+        "guiaTallas": "{filas:[{talla, busto, cintura, cadera}]}"
+      },
+      "storage": "contenido/home/...",
+      "reglas": "lectura pública; escritura solo usuarios autenticados del admin"
+    }
+  },
+  "panel_admin": {
+    "en_editar_prenda": [
+      "Pestaña 'Showroom': interruptor 'Mostrar en showroom', 5 casillas de subida (una por cuerpo) con vista previa sobre el escenario, orden",
+      "Selector múltiple 'Le favorece a' (cuerposRecomendados)",
+      "Campos 'Nota de horma' por cuerpo (opcionales)",
+      "Interruptor 'Cero Sofoco' y campo 'Tela'",
+      "Al subir: usar el conversor a WebP existente y validar proporción 3:4 (avisar si no)"
+    ],
+    "vista_nueva": "'Cobertura del showroom': tabla prendas × cuerpos con ✔/✘ para saber qué imágenes faltan, ordenada por más vendidas",
+    "vista_nueva_contenido": "Sección 'Contenido de la página' con pestañas: Fotografías (3) · Visítanos · Instagram · Frases · Quiénes somos · Guía de tallas. Cada pestaña con vista previa celular/escritorio y botón GUARDAR. Imágenes pasan por el conversor WebP; el video se sube tal cual (avisar si pesa más de 8 MB)."
+  },
+  "tecnico": {
+    "componentes_react": [
+      "CategoryBar.jsx — barra de categorías fija",
+      "ProductGridItem.jsx / ProductGrid.jsx — grilla pegada",
+      "ViewToggle.jsx — PRODUCTO | EN MI CUERPO",
+      "BodyTypePicker.jsx — pantalla '¿Cómo es tu cuerpo?'",
+      "BodyChip.jsx — chip 'Mi cuerpo' con ✕",
+      "BodyQuiz.jsx — quiz de 3 preguntas",
+      "FitterPage.jsx — vista probador a pantalla completa (fase 2)",
+      "BottomSheet.jsx — hoja inferior reutilizable",
+      "useBodyType.js / useFavs.js — hooks con localStorage",
+      "whatsapp.js — mensajes desde plantillas"
+    ],
+    "rendimiento": [
+      "Lazy-load de ShowroomPage (React.lazy) para no pesar en la home",
+      "Precargar imagen anterior y siguiente; srcset 600w/1200w",
+      "Escenario como imagen CSS con fondo arena de respaldo mientras carga",
+      "Siluetas SVG inline (sin peticiones)",
+      "Sin librerías de animación nuevas: CSS transitions + IntersectionObserver"
+    ],
+    "accesibilidad": [
+      "alt descriptivo: '{nombre} en modelo tipo {cuerpo}'",
+      "Pestañas con role='tablist'; carrusel con aria-live='polite' anunciando la prenda activa",
+      "Foco visible (anillo vino 2px) y navegación por teclado"
+    ],
+    "seo_y_compartir": "Open Graph por prenda en enlaces #/p/{id} (título, precio, imagen) usando la configuración OG existente"
+  },
+  "analitica_ga4": {
+    "eventos": [
+      {
+        "nombre": "showroom_open",
+        "params": [
+          "origen (hero|chip|ficha|barra|enlace)"
+        ]
+      },
+      {
+        "nombre": "body_type_select",
+        "params": [
+          "cuerpo",
+          "metodo (manual|quiz)"
+        ]
+      },
+      {
+        "nombre": "quiz_complete",
+        "params": [
+          "cuerpo"
+        ]
+      },
+      {
+        "nombre": "showroom_item_view",
+        "params": [
+          "prenda_id",
+          "cuerpo",
+          "tiene_imagen (true|false)"
+        ]
+      },
+      {
+        "nombre": "size_select",
+        "params": [
+          "prenda_id",
+          "talla"
+        ]
+      },
+      {
+        "nombre": "whatsapp_click",
+        "params": [
+          "origen (showroom|ficha|catalogo|favoritas|bolsa)",
+          "prenda_id",
+          "cuerpo",
+          "talla"
+        ]
+      },
+      {
+        "nombre": "add_to_cart",
+        "params": [
+          "prenda_id",
+          "talla"
+        ]
+      },
+      {
+        "nombre": "compare_open",
+        "params": [
+          "prenda_a",
+          "prenda_b"
+        ]
+      },
+      {
+        "nombre": "share_look",
+        "params": [
+          "prenda_id",
+          "cuerpo"
+        ]
+      }
+    ],
+    "reporte_semanal": "Qué cuerpo eligen más (para decidir qué imágenes generar primero) y qué prendas reciben más clics a WhatsApp desde el showroom."
+  },
+  "fases": [
+    {
+      "fase": 0,
+      "nombre": "Estructura y estilo",
+      "entregables": [
+        "Tokens v2",
+        "Header con 4 secciones (igual en celular y escritorio)",
+        "Rutas hash",
+        "Grilla pegada y ProductGridItem",
+        "Páginas Novedades y Catálogo"
+      ]
+    },
+    {
+      "fase": 1,
+      "nombre": "Home completa y contenido editable",
+      "entregables": [
+        "Home en el orden de home.orden_de_secciones (showroom con fallback a foto 1 mientras no haya imágenes)",
+        "Colección contenido/home",
+        "Sección 'Contenido de la página' en el admin",
+        "Guía de tallas con calculadora"
+      ]
+    },
+    {
+      "fase": 2,
+      "nombre": "Showroom",
+      "entregables": [
+        "Campos showroom en prendas + pestaña en admin",
+        "Selector de cuerpo e interruptor EN MI CUERPO",
+        "Showroom en la home y página SHOWROOM",
+        "WhatsApp prellenado + GA4",
+        "30 imágenes (10 prendas × 3 cuerpos)"
+      ]
+    },
+    {
+      "fase": 3,
+      "nombre": "Extras",
+      "entregables": [
+        "5 cuerpos y quiz",
+        "Favoritas y enviar a una amiga",
+        "Combínala con",
+        "Así les queda (clientas reales)"
+      ]
+    }
+  ],
+  "instrucciones_claude_code": {
+    "nota": "Copiar UNA por mensaje. /clear entre tareas. Sonnet salvo 2.2 y 2.3 (Opus).",
+    "tareas": [
+      {
+        "id": "0.1",
+        "prompt": "Lee docs/showroom-spec.json (direccion_visual, paleta, tipografia, tokens_ui). Reemplaza las variables CSS globales por la paleta v4 (Silk, Cashmere, Wood, Deep y derivados), carga Playfair Display, Parisienne y DM Sans con preload, y aplica radios y sombras de tokens_ui. Cashmere nunca como color de texto. No cambies lógica.",
+        "resultado_esperado": "Web en tonos Silk Beach, textos madera y botones cápsula Deep Blush."
+      },
+      {
+        "id": "0.2",
+        "prompt": "Lee docs/showroom-spec.json → arquitectura. Implementa rutas hash (incluida #/carrito), el header móvil (☰, logo con firma, lupa y ♡), el menú inferior de 4 ítems Inicio · Catálogo · Probador · Mi carrito con contador, el header de escritorio y el menú ☰. Crea páginas vacías para cada ruta.",
+        "resultado_esperado": "Menú inferior de 4 en celular; el botón atrás funciona."
+      },
+      {
+        "id": "0.3",
+        "prompt": "Lee docs/showroom-spec.json → tokens_ui.componentes.producto_en_grilla, arquitectura.paginas y catalogo. Crea ProductGridItem y la grilla pegada 2/4 columnas. Construye las páginas Novedades (últimos 30 días) y Catálogo con fila de categorías, tallas y FILTRAR Y ORDENAR.",
+        "resultado_esperado": "Novedades y Catálogo estilo Mattelsa con filtros de un toque."
+      },
+      {
+        "id": "0.4",
+        "prompt": "Lee docs/showroom-spec.json → home.orden_de_secciones (slider_principal, categorias, banner_probador, favoritas, novedades) y tokens_ui.componentes. Construye esas 5 secciones como en la maqueta: slider editable con puntos, círculos de categoría (máx. 4 visibles en celular), tarjeta Probador Virtual, favoritas 2x2 y carrusel de novedades. Usa imágenes de prueba.",
+        "resultado_esperado": "Al abrir en el celular se ve el slider 'Tallas S-4XL', los círculos y el banner del probador como en la maqueta."
+      },
+      {
+        "id": "0.5",
+        "prompt": "Lee docs/showroom-spec.json → home.barra_compra_rapida y arquitectura.paginas.carrito. Implementa la barra de compra rápida (talla obligatoria, cantidad, Agregar al carrito), el carrito en localStorage 'curvy_carrito' con try/catch, la página #/carrito y el botón 'Pedir por WhatsApp' que envía todo el pedido.",
+        "resultado_esperado": "Agrego prendas con talla desde la home, el contador sube y el carrito arma el mensaje de WhatsApp con todo."
+      },
+      {
+        "id": "1.1",
+        "prompt": "Lee docs/showroom-spec.json → datos_firestore.contenido_home y panel_admin.vista_nueva_contenido. Crea el documento contenido/home y la sección 'Contenido de la página' en el admin con sus 6 pestañas, vista previa y subida a Storage.",
+        "resultado_esperado": "Puedo cambiar fotos, video, frases, Instagram, quiénes somos y tabla de tallas sin tocar código."
+      },
+      {
+        "id": "1.2",
+        "prompt": "Lee docs/showroom-spec.json → home.orden_de_secciones. Construye la home en ese orden leyendo contenido/home. Para la sección 1 (showroom_home) deja por ahora el fallback a la fotografía editable 1. Video y mapa con carga diferida.",
+        "resultado_esperado": "Home completa: showroom/foto, novedades, foto, blusas, foto, pantalones, foto, visítanos, Instagram, frases, quiénes somos, footer."
+      },
+      {
+        "id": "1.3",
+        "prompt": "Lee docs/showroom-spec.json → guia_de_tallas. Construye la página con cómo medirte, calculadora, tabla editable desde contenido/home y botón de WhatsApp con las medidas escritas.",
+        "resultado_esperado": "Escribo mis medidas y me dice mi talla y me lleva al catálogo filtrado."
+      },
+      {
+        "id": "2.1",
+        "prompt": "Lee docs/showroom-spec.json → datos_firestore (campos de prendas) y panel_admin.en_editar_prenda. Agrega los campos showroom sin tocar los existentes y la pestaña Showroom en el editor con subida a prendas/{id}/showroom/{cuerpo}.webp.",
+        "resultado_esperado": "Subo una imagen por tipo de cuerpo a cada prenda."
+      },
+      {
+        "id": "2.2",
+        "prompt": "Lee docs/showroom-spec.json → home.orden_de_secciones[1] (showroom_home), showroom_virtual y reglas_de_usabilidad. Construye el showroom de la home y la página #/showroom, el selector de cuerpo con frases, el chip 'Mi cuerpo' y el interruptor PRODUCTO | EN MI CUERPO en Novedades, Catálogo y ficha. localStorage con try/catch.",
+        "resultado_esperado": "Elijo mi cuerpo con un toque en la home y veo las prendas en esa modelo deslizando."
+      },
+      {
+        "id": "2.3",
+        "prompt": "Lee docs/showroom-spec.json → showroom_virtual.mensaje_whatsapp y analitica_ga4. Crea whatsapp.js con las plantillas, conecta todos los PEDIR POR WHATSAPP y envía los eventos GA4.",
+        "resultado_esperado": "WhatsApp abre con prenda, talla y cuerpo escritos; eventos en GA4 DebugView."
+      },
+      {
+        "id": "2.4",
+        "prompt": "Lee docs/showroom-spec.json → produccion_de_imagenes_showroom.quitar_fondo. Crea scripts/quitar-fondo.py con rembg (WebP 1200x1600, calidad 82, transparencia) e instrucciones para Windows.",
+        "resultado_esperado": "Corro el script y las imágenes salen listas para subir."
+      }
+    ]
+  },
+  "checklist_calidad": [
+    "Prueba con 3 clientas aprobada (ver reglas_de_usabilidad.prueba_con_clientas)",
+    "Probado en celular real (Android gama media) con datos móviles",
+    "LCP < 2,5 s en PageSpeed Insights (móvil)",
+    "Cada imagen del showroom revisada contra la prenda real (color, largo, escote)",
+    "Rótulo de imagen IA visible en el showroom",
+    "Mensajes de WhatsApp probados con y sin talla",
+    "Ningún texto usa palabras prohibidas del manual",
+    "Contraste AA en botones, precios y chips",
+    "Enlaces compartidos abren la prenda y el cuerpo correctos",
+    "Máximo 3 toques de la home a WhatsApp, medido en celular",
+    "Cashmere no aparece como texto en ninguna pantalla; un solo botón Deep Blush por bloque",
+    "Primera pantalla en celular (390x844): slider con botón 'Comprar ahora' y círculos de categoría visibles sin scroll"
+  ]
+}

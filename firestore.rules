@@ -2,6 +2,11 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // Solo la cuenta del panel /admin puede escribir en las colecciones del probador.
+    function esAdmin() {
+      return request.auth != null && request.auth.token.email == 'admin@tienda.com';
+    }
+
     match /prendas/{document=**} {
       allow read: if true;
       allow write: if request.auth != null;
@@ -46,5 +51,23 @@ match /categorias/{doc} {
       allow update, delete: if request.auth != null;
     }
 
-  }
+    // Probador por forma de cuerpo: una foto por documento (ver PROBADOR.md).
+    match /fotosForma/{id} {
+      allow read: if true;
+      allow create, update: if esAdmin()
+                    && request.resource.data.forma in ['pera', 'reloj', 'manzana', 'rectangulo', 'triangulo_invertido']
+                    && id == request.resource.data.prendaId + '_' + request.resource.data.forma
+                    && request.resource.data.foto is string && request.resource.data.foto.size() < 400000;
+      allow delete: if esAdmin();
+    }
+
+    match /asiLesQuedo/{id} {
+      allow read: if true;
+      allow create, update: if esAdmin()
+                    && request.resource.data.autorizada == true
+                    && request.resource.data.foto is string && request.resource.data.foto.size() < 400000;
+      allow delete: if esAdmin();
+    }
+
+}
 }

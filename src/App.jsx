@@ -9,7 +9,7 @@ import Inicio from "./components/Inicio.jsx";
 import Dashboard from "./components/Dashboard.jsx";
 import Inventario from "./components/Inventario.jsx";
 import Ventas from "./components/Ventas.jsx";
-import CatalogoPublico from "./components/CatalogoPublico.jsx"; // NUEVO
+import Tienda from "./tienda/Tienda.jsx";
 import Configuracion from "./components/Configuracion.jsx";
 
 export default function App() {
@@ -57,13 +57,15 @@ export default function App() {
 
   // LOGICA PARA USUARIOS NO AUTENTICADOS (El público o tú entrando a loguearte)
   if (usuario === undefined) return <div style={{ minHeight: '100vh', background: '#FAF7F4' }} />;
-  if (usuario === null) {
+  // Solo en local (npm run dev): ?tienda muestra la tienda pública aunque haya sesión de admin.
+  const vistaTiendaLocal = import.meta.env.DEV && new URLSearchParams(window.location.search).has("tienda");
+  if (usuario === null || vistaTiendaLocal) {
     return (
       <>
         <style>{globalStyles}</style>
         {!mostrarLogin ? (
           // El público ve esto por defecto
-          <CatalogoPublico />
+          <Tienda />
         ) : (
           // Solo accesible entrando directo a /admin
           <div style={{ position: "relative" }}>

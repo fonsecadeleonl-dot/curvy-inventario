@@ -84,6 +84,102 @@
   --t-normal: 240ms ease-out;
 }
 
+/* ============================================================
+   PALETA v4b — tonos de la maqueta de Lau (App de moda Curvy Vup en rosa.png), 4-dic-2026.
+   Mismos tokens de la spec; cambian solo los valores.
+   60 % Silk · 30 % Cashmere (solo decorativo, NUNCA texto) · 10 % Deep
+   ============================================================ */
+:root{
+  --c-silk:            #FBF1F1;  /* fondo general (rosa casi blanco, maqueta) */
+  --c-silk-claro:      #FFF9F9;  /* tarjetas, chips inactivos */
+  --c-blush:           #F6D8DD;  /* secciones alternas, banner probador, bordes */
+  --c-cashmere:        #EC87B9;  /* corazones, subrayados, punto activo. NUNCA texto */
+  --c-cashmere-suave:  #FBD3DC;  /* círculos de categoría, hover */
+  --c-wood:            #42191A;  /* texto principal, íconos */
+  --c-wood-suave:      #7A5A5E;  /* texto secundario, tachados */
+  --c-deep:            #C8156A;  /* magenta maqueta: botón primario, precio, activo */
+  --c-deep-hover:      #A3105A;
+  --c-whatsapp:        #25D366;  /* SOLO ícono de WhatsApp */
+
+  --font-display:    'Playfair Display', Georgia, serif;
+  --font-text:       'DM Sans', system-ui, -apple-system, sans-serif;
+  --font-manuscrita: 'Parisienne', 'Brush Script MT', cursive;
+
+  /* Radios (tokens_ui.radios) */
+  --r-tarjeta:            18px;
+  --r-tarjeta-silueta:    14px;
+  --r-contenedor-siluetas:22px;
+  --r-pastilla:           999px;
+  --r-foto-tarjeta:       14px 14px 0 0;
+  --r-menu-inferior:      24px 24px 0 0;
+
+  /* Sombras (tokens_ui.sombras) */
+  --sombra-tarjeta:       0 2px 6px rgba(48,22,15,.06), 0 10px 24px rgba(48,22,15,.08);
+  --sombra-boton:         0 6px 16px rgba(200,21,106,.28);
+  --sombra-menu-inferior: 0 -6px 20px rgba(48,22,15,.08);
+  --borde-tarjeta:        1px solid rgba(48,22,15,.08);
+
+  /* Movimiento: fundidos y leves elevaciones, nada rebota */
+  --ease-curvy: cubic-bezier(.2,.7,.2,1);
+  --t-curvy:    250ms var(--ease-curvy);
+}
+
+/* Tienda pública (.cv-legible): los roles heredados apuntan a la paleta v4.
+   El panel admin queda con su paleta anterior. */
+.cv-legible{
+  --c-crudo:        var(--c-silk);
+  --c-rosa-suave:   var(--c-silk-claro);
+  --c-arena:        var(--c-blush);
+  --c-blanco:       var(--c-silk-claro);
+  --c-estudio:      var(--c-silk-claro);
+  --c-vino:         var(--c-deep);
+  --c-vino-hover:   var(--c-deep-hover);
+  --c-tierra:       var(--c-wood-suave);
+  --c-tinta:        var(--c-wood);
+  --c-magenta:      var(--c-deep);
+  --c-magenta-hover:var(--c-deep-hover);
+  --c-dorado:       var(--c-cashmere);
+
+  --bg:          var(--c-silk);
+  --bg-surface:  var(--c-silk-claro);
+  --bg-alt:      var(--c-blush);
+  --text:        var(--c-wood);
+  --text-muted:  var(--c-wood-suave);
+  --text-invert: var(--c-silk);
+  --brand:       var(--c-deep);
+  --action:      var(--c-deep);
+  --line:        var(--c-blush);
+  --line-soft:   rgba(48,22,15,.08);
+
+  --r-boton:  var(--r-pastilla);
+  --r-card:   var(--r-tarjeta);
+  --r-imagen: 14px;
+  --r-chip:   var(--r-pastilla);
+  --sombra-suave:    var(--sombra-tarjeta);
+  --sombra-flotante: var(--sombra-boton);
+  --t-rapida: 160ms var(--ease-curvy);
+  --t-normal: var(--t-curvy);
+
+  background: var(--c-silk);
+  color: var(--c-wood);
+}
+.cv-legible h1, .cv-legible h2, .cv-legible h3, .cv-legible .display{ color: var(--c-wood); }
+.cv-legible .btn--primario{ background: var(--c-deep); color: var(--c-silk); box-shadow: var(--sombra-boton); transition: background var(--t-curvy); }
+.cv-legible .btn--primario:hover{ background: var(--c-deep-hover); }
+.cv-legible .btn--secundario{ background: var(--c-silk-claro); color: var(--c-deep); border-color: var(--c-deep); }
+.cv-legible .producto__figura{ background: var(--c-silk-claro); border-radius: var(--r-foto-tarjeta); }
+.cv-legible .producto__precio{ color: var(--c-deep); font-weight: 700; }
+.cv-legible .producto__precio--oferta{ color: var(--c-deep); }
+.cv-legible .footer{ background: var(--c-deep); color: rgba(251,241,241,.8); }
+.cv-legible .footer a{ color: rgba(251,241,241,.8); }
+.cv-legible .footer a:hover, .cv-legible .footer__titulo{ color: var(--c-silk); }
+.cv-legible .franja{ background: var(--c-deep); color: var(--c-silk); }
+.cv-legible .fab-wa{ background: var(--c-whatsapp); }
+.cv-legible .talla[aria-pressed="true"]{ background: var(--c-deep); border-color: var(--c-deep); color: var(--c-silk); }
+.cv-legible .hero__velo{ background: linear-gradient(90deg, rgba(251,241,241,.85) 0%, rgba(251,241,241,.35) 45%, transparent 70%); }
+.cv-legible .manuscrita{ font-family: var(--font-manuscrita); font-weight: 400; color: var(--c-deep); font-size: 26px; line-height: 1.1; }
+@media (min-width: 769px){ .cv-legible .manuscrita{ font-size: 34px; } }
+
 @media (prefers-reduced-motion: reduce){
   *{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important}
   .topbar__marquee{animation-duration:45s !important;animation-iteration-count:infinite !important}

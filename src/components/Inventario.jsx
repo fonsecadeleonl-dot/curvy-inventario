@@ -5,6 +5,8 @@ import { fmt, fmtNum, parseNum, comprimirImagen, Icon, fmtFecha, nombreDe, ofert
 import { crearXlsx, descargarBlob } from "../excelXlsx.js";
 import ImportarFactura from "./ImportarFactura.jsx";
 import ColaBorradores from "./ColaBorradores.jsx";
+import ProbadorAdmin from "./ProbadorAdmin.jsx";
+import { FORMAS, COLECCION_FOTOS_FORMA, idFotoForma, limpiarMedidas, limpiarIdealPara } from "../probador.js";
 
 // Tallas vigentes del catálogo. Las llaves legacy (0XL / 1XL / 5XL) las está
 // eliminando la migración de Configuracion.jsx, así que solo se ofrecen como
@@ -40,6 +42,7 @@ export default function Inventario({ prendas, setPrendas, filtroInicial }) {
     codigo: "", descripcion: "", nombre: "", caracteristicas: [], sku: "", stockMinimo: "1",
     costoCompra: "", precioVenta: "", categoria: "Blusa", imagen: "", imagenes: [],
     ofertaActiva: false, precioOferta: "", ofertaHasta: "",
+    medidas: {}, idealPara: [],
     tallas: { "XS": "", "S": "", "M": "", "L": "", "XL": "", "2XL": "", "3XL": "", "4XL": "" }
   };
   const [form, setForm] = useState(formBase);
@@ -236,6 +239,8 @@ export default function Inventario({ prendas, setPrendas, filtroInicial }) {
       categoria: form.categoria,
       imagen: form.imagenes.length > 0 ? form.imagenes[0] : "",
       imagenes: form.imagenes,
+      medidas: limpiarMedidas(form.medidas),
+      idealPara: limpiarIdealPara(form.idealPara),
       talla: "Varias"
     };
 
@@ -249,7 +254,8 @@ export default function Inventario({ prendas, setPrendas, filtroInicial }) {
           { fecha: datosGuardar.fechaEdicion, tipo: "ajuste_manual", tallas: stockPorTallaObj, costoCompra: cNum }
         ];
         await updateDoc(doc(db, "prendas", editandoId), datosGuardar);
-        setPrendas(p => p.map(pr => pr.id === editandoId ? { id: editandoId, ...datosGuardar } : pr));
+        // Se conservan campos que el formulario no maneja (p. ej. formasConFoto del probador).
+        setPrendas(p => p.map(pr => pr.id === editandoId ? { ...pr, id: editandoId, ...datosGuardar } : pr));
         showToast("✅ Prenda actualizada");
       } else {
         datosGuardar.fechaIngreso = new Date().toISOString();
@@ -266,6 +272,8 @@ export default function Inventario({ prendas, setPrendas, filtroInicial }) {
     if (!prendaAEliminar) return;
     try {
       await deleteDoc(doc(db, "prendas", prendaAEliminar.id));
+      // Fotos del probador viven aparte; si fallan no bloquean el borrado de la prenda.
+      await Promise.allSettled(FORMAS.map(({ id }) => deleteDoc(doc(db, COLECCION_FOTOS_FORMA, idFotoForma(prendaAEliminar.id, id)))));
       setPrendas(p => p.filter(pr => pr.id !== prendaAEliminar.id));
       setPrendaAEliminar(null); showToast("🗑️ Prenda eliminada");
     } catch { showToast("❌ Error al eliminar", "danger"); }
@@ -286,7 +294,8 @@ export default function Inventario({ prendas, setPrendas, filtroInicial }) {
       descripcion: migrado ? (p.descripcion || "") : "",
       caracteristicas: Array.isArray(p.caracteristicas) ? p.caracteristicas : [],
       ofertaActiva: !!p.ofertaActiva, precioOferta: p.precioOferta ? String(p.precioOferta) : "", ofertaHasta: p.ofertaHasta || "",
-      stockMinimo: String(p.stockMinimo || 1), costoCompra: String(p.costoCompra), precioVenta: String(p.precioVenta), tallas: tallasForm, imagenes: imgsRecuperadas
+      stockMinimo: String(p.stockMinimo || 1), costoCompra: String(p.costoCompra), precioVenta: String(p.precioVenta), tallas: tallasForm, imagenes: imgsRecuperadas,
+      medidas: p.medidas || {}, idealPara: Array.isArray(p.idealPara) ? p.idealPara : []
     });
     setEditandoId(p.id); setMostrarForm(true); window.scrollTo(0, 0);
   };
@@ -308,7 +317,10 @@ export default function Inventario({ prendas, setPrendas, filtroInicial }) {
       precioVenta: String(p.precioVenta),
       stockMinimo: String(p.stockMinimo || 1),
       tallas: tallasForm,
-      imagenes: imgsRecuperadas
+      imagenes: imgsRecuperadas,
+      // Mismo corte: se copian medidas e "Ideal para"; las fotos de forma no (son de otra prenda).
+      medidas: p.medidas ? JSON.parse(JSON.stringify(p.medidas)) : {},
+      idealPara: Array.isArray(p.idealPara) ? [...p.idealPara] : []
     });
     setEditandoId(null); setMostrarForm(true); window.scrollTo(0, 0);
     showToast("📋 Prenda duplicada — edita y guarda", "ok");
@@ -371,6 +383,7 @@ export default function Inventario({ prendas, setPrendas, filtroInicial }) {
         @media (min-width: 768px) { .grid-prendas { grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); } }
         .grid-tallas { display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr)); gap: 8px; width: 100%; }
         .grid-precios { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; width: 100%; }
+        .probador-fila-medidas { display: grid; grid-template-columns: 40px repeat(4, minmax(0, 1fr)); gap: 6px; align-items: center; }
         .img-zoom-container { transition: all 0.35s cubic-bezier(0.165,0.84,0.44,1); transform-origin: center left; position: relative; z-index: 10; cursor: pointer; overflow: visible !important; }
         .img-zoom-container img { transition: transform 0.35s ease; backface-visibility: hidden; }
         .img-zoom-container:hover { transform: scale(1.04) translateY(-1px); z-index: 9999; box-shadow: 0 4px 12px rgba(0,0,0,0.12); border-radius: 10px !important; }
@@ -688,6 +701,17 @@ export default function Inventario({ prendas, setPrendas, filtroInicial }) {
                 )}
               </div>
             </div>
+
+            <ProbadorAdmin
+              prendaId={editandoId}
+              formasConFoto={prendas.find(pr => pr.id === editandoId)?.formasConFoto}
+              onFormasConFoto={(formasConFoto) => setPrendas(p => p.map(pr => pr.id === editandoId ? { ...pr, formasConFoto } : pr))}
+              medidas={form.medidas}
+              onMedidas={(medidas) => setForm(f => ({ ...f, medidas }))}
+              idealPara={form.idealPara}
+              onIdealPara={(idealPara) => setForm(f => ({ ...f, idealPara }))}
+              avisar={showToast}
+            />
           </div>
 
           <button onClick={guardar} style={{ marginTop: 20, width: "100%", background: "linear-gradient(135deg, var(--success), #43A047)", color: "var(--white)", border: "none", borderRadius: 12, padding: "14px", fontSize: 14, fontWeight: 600, display: "flex", justifyContent: "center", gap: 8 }}>
