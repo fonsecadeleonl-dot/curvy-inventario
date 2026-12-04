@@ -135,7 +135,9 @@ export function indiceCircular(indice, paso, total) {
 
 // Riel de cuerpos del celular: orden de la maqueta y etiqueta corta (cabe en 64 px). [{ id, etiqueta }]
 const ETIQUETA_RIEL = { reloj: "Reloj", pera: "Pera", manzana: "Manzana", rectangulo: "Rectáng.", triangulo_invertido: "Triáng." };
-export const CUERPOS_RIEL = ["reloj", "pera", "manzana", "rectangulo", "triangulo_invertido"].map((id) => ({ id, etiqueta: ETIQUETA_RIEL[id] }));
+// Riel del celular: nombre completo, sin abreviar (máx. 2 líneas). etiquetaCorta queda para el botón "Probador".
+const NOMBRE_RIEL = { reloj: "Reloj de arena", pera: "Pera", manzana: "Manzana", rectangulo: "Rectángulo", triangulo_invertido: "Triángulo invertido" };
+export const CUERPOS_RIEL = ["reloj", "pera", "manzana", "rectangulo", "triangulo_invertido"].map((id) => ({ id, etiqueta: NOMBRE_RIEL[id] }));
 export const etiquetaCorta = (id) => ETIQUETA_RIEL[id] || "";
 
 // Puntos de posición bajo el escenario: como mucho `maximo` puntos, ventana centrada en la prenda actual

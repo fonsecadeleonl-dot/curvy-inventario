@@ -175,8 +175,8 @@ describe("CUERPOS_RIEL / etiquetaCorta", () => {
     CUERPOS_RIEL.forEach((c) => expect(CUERPOS.some((x) => x.id === c.id)).toBe(true));
   });
   it("etiquetas cortas para el riel de 64 px", () => {
-    expect(CUERPOS_RIEL.map((c) => c.etiqueta)).toEqual(["Reloj", "Pera", "Manzana", "Rectáng.", "Triáng."]);
-    CUERPOS_RIEL.forEach((c) => expect(c.etiqueta.length).toBeLessThanOrEqual(8));
+    expect(CUERPOS_RIEL.map((c) => c.etiqueta)).toEqual(["Reloj de arena", "Pera", "Manzana", "Rectángulo", "Triángulo invertido"]);
+    CUERPOS_RIEL.forEach((c) => expect(c.etiqueta).not.toMatch(/\./));
   });
   it("etiquetaCorta: id desconocido, null o idSpec sin normalizar → vacío", () => {
     expect(etiquetaCorta("pera")).toBe("Pera");
