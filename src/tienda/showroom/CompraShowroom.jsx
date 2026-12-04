@@ -14,13 +14,14 @@ const cm = (n) => `${String(n).replace(".", ",")} cm`;
 // Tallas (agotadas tachadas → "¿Te avisamos cuando llegue?"), medidas de la talla elegida,
 // "Tu talla la confirmamos con tus medidas", AGREGAR AL CARRITO (talla obligatoria) y PEDIR POR WHATSAPP.
 // Usar con key={prenda.id}: al cambiar de prenda vuelve a empezar sin talla.
-// compacto (barra inferior del celular): `children` (miniatura, nombre, precio) + "Agregar" en la primera fila,
-// tallas debajo; sin medidas ni botón de WhatsApp (lo lleva el flotante). onTalla(talla) avisa la talla elegida.
+// compacto (barra inferior del celular): una fila con `children` (miniatura, nombre, precio), tallas disponibles, ⓘ y "Agregar";
+// sin medidas ni botón de WhatsApp (lo lleva el flotante). onTalla(talla) avisa la talla elegida.
 export default function CompraShowroom({ prenda, cuerpo, enlace, compacto = false, onTalla, children }) {
   const { agregar } = useCarrito();
   const [talla, setTalla] = useState("");
   const [agotada, setAgotada] = useState("");
   const [aviso, setAviso] = useState(null); // "falta-talla" | "agregada"
+  const [info, setInfo] = useState(false); // ⓘ de la barra del celular
   const idTallas = useId();
   const estado = useRef(null);
   const tallas = tallasDeTarjeta(prenda);
@@ -53,12 +54,52 @@ export default function CompraShowroom({ prenda, cuerpo, enlace, compacto = fals
     </button>
   );
 
+  if (compacto) {
+    // Barra inferior del celular en UNA fila: miniatura · nombre + precio · tallas disponibles · ⓘ · Agregar.
+    const disponibles = tallas.filter((t) => !t.agotada);
+    return (
+      <div className="sr-compra sr-compra--compacta">
+        <div className="sr-compra__fila">
+          {children}
+          {disponibles.length > 0 && (
+            <div className={`sr-tallas${aviso === "falta-talla" ? " sr-tallas--falta" : ""}`} id={idTallas} role="group" aria-label="Tallas disponibles">
+              {disponibles.map((t) => (
+                <button key={t.talla} type="button" onClick={() => elegir(t)}
+                  className={`sr-talla${talla === t.talla ? " sr-talla--activa" : ""}`} aria-pressed={talla === t.talla} aria-label={`Talla ${t.talla}`}>
+                  {t.talla}
+                </button>
+              ))}
+            </div>
+          )}
+          <button type="button" className="sr-info" aria-expanded={info} aria-controls={`${idTallas}-info`} aria-label="Información de la imagen y la talla"
+            onClick={() => setInfo((v) => !v)}>
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" strokeWidth="1.8" /><path d="M12 11v6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /><circle cx="12" cy="7.5" r="1.3" fill="currentColor" /></svg>
+          </button>
+          {botonAgregar}
+        </div>
+        {info && (
+          <p className="sr-info__texto" id={`${idTallas}-info`} role="note">
+            Imagen de referencia generada con IA. Tu talla la confirmamos con tus medidas.
+          </p>
+        )}
+        <div ref={estado} role="status" aria-live="polite" className="sr-compra__estado">
+          {aviso === "falta-talla" && <p className="sr-nota sr-nota--error">Elige tu talla para agregarla.</p>}
+          {aviso === "agregada" && (
+            <p className="sr-nota sr-nota--ok">
+              Agregada (talla {talla}).{" "}
+              <button type="button" className="sr-enlace" onClick={() => navegar(construirHash(RUTAS.carrito))}>Ver bolsa</button>
+            </p>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className={`sr-compra${compacto ? " sr-compra--compacta" : ""}`}>
-      {compacto && <div className="sr-compra__fila">{children}{botonAgregar}</div>}
+    <div className="sr-compra">
       {tallas.length > 0 && (
         <div>
-          {!compacto && <p className="sr-subtitulo" id={`${idTallas}-t`}>Elige tu talla</p>}
+          <p className="sr-subtitulo" id={`${idTallas}-t`}>Elige tu talla</p>
           <div className={`sr-tallas${aviso === "falta-talla" ? " sr-tallas--falta" : ""}`} id={idTallas} role="group" aria-label="Tallas">
             {tallas.map((t) => (
               <button key={t.talla} type="button" onClick={() => elegir(t)}
@@ -79,14 +120,13 @@ export default function CompraShowroom({ prenda, cuerpo, enlace, compacto = fals
         </p>
       )}
 
-      {!compacto && medidas.length > 0 && (
+      {medidas.length > 0 && (
         <ul className="sr-medidas" aria-label={`Medidas de la prenda en talla ${talla}`}>
           {medidas.map((m) => <li key={m.id}><span>{m.texto}</span> {cm(m.valor)}</li>)}
         </ul>
       )}
 
-      {/* En la barra del celular el aviso ocupa el lugar de la nota (la barra no crece). */}
-      {!(compacto && (aviso || agotada)) && <p className="sr-nota sr-compra__confirma">Tu talla la confirmamos con tus medidas.</p>}
+      <p className="sr-nota sr-compra__confirma">Tu talla la confirmamos con tus medidas.</p>
 
       <div ref={estado} role="status" aria-live="polite" className="sr-compra__estado">
         {aviso === "falta-talla" && <p className="sr-nota sr-nota--error">Elige tu talla para agregarla al carrito.</p>}
@@ -98,15 +138,13 @@ export default function CompraShowroom({ prenda, cuerpo, enlace, compacto = fals
         )}
       </div>
 
-      {!compacto && (
-        <div className="sr-compra__botones">
-          {botonAgregar}
-          <a className="sr-boton sr-boton--secundario" target="_blank" rel="noopener noreferrer"
-            href={waLink(mensajeShowroom({ prenda, talla, cuerpo, enlace }))}>
-            <span className="sr-boton__wa"><WhatsappIcon size={20} /></span> Pedir por WhatsApp
-          </a>
-        </div>
-      )}
+      <div className="sr-compra__botones">
+        {botonAgregar}
+        <a className="sr-boton sr-boton--secundario" target="_blank" rel="noopener noreferrer"
+          href={waLink(mensajeShowroom({ prenda, talla, cuerpo, enlace }))}>
+          <span className="sr-boton__wa"><WhatsappIcon size={20} /></span> Pedir por WhatsApp
+        </a>
+      </div>
     </div>
   );
 }

@@ -213,9 +213,9 @@ export default function PaginaShowroom({ prendas = [], ruta, navegar }) {
           {verPista && (
             <p className="sr-pista" role="status"><span className="sr-pista__mano"><IconoMano /></span>Desliza para ver otra prenda</p>
           )}
-          <a className="sr-ayuda" target="_blank" rel="noopener noreferrer" href={waLink(mensajeShowroom({ prenda, talla, cuerpo, enlace }))}>
-            <span className="sr-ayuda__circulo"><WhatsappIcon size={24} /></span>
-            <span className="sr-ayuda__texto">¿Necesitas ayuda?</span>
+          <a className="sr-ayuda" target="_blank" rel="noopener noreferrer" href={waLink(mensajeShowroom({ prenda, talla, cuerpo, enlace }))}
+            aria-label="¿Necesitas ayuda? Escríbenos por WhatsApp">
+            <WhatsappIcon size={26} />
           </a>
           <PuntosPrenda lista={lista} indice={indice} onElegir={elegirPrenda} />
         </div>
