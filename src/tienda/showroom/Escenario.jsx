@@ -6,6 +6,7 @@ import { waLink } from "../lib/contacto.js";
 import { mensajePedirFoto, nombreCuerpo } from "./logica.js";
 import { useFotoCuerpo } from "./hooks.js";
 import { IconoAnterior, IconoSiguiente } from "./IconosShowroom.jsx";
+import { useTransparencia } from "./transparencia.js";
 
 const UMBRAL_DESLIZAR = 40; // px horizontales para contar como deslizar
 
@@ -58,7 +59,7 @@ export default function Escenario({ prenda, cuerpo, vista = null, total = 1, onP
         {capas.map((c, i) => (
           <div key={c.n} className={`sr-escenario__capa sr-escenario__capa--${c.tipo}${i > 0 ? " sr-escenario__capa--entra" : ""}`}
             onAnimationEnd={i > 0 ? () => setCapas((lista) => lista.slice(-1)) : undefined}>
-            <img src={c.src} alt={i === capas.length - 1 ? alt(c) : ""} decoding="async" draggable="false" />
+            <Figura src={c.src} alt={i === capas.length - 1 ? alt(c) : ""} />
           </div>
         ))}
         {!cargando && capas.length === 0 && <div className="sr-escenario__vacio">Sin foto todavía</div>}
@@ -82,5 +83,17 @@ export default function Escenario({ prenda, cuerpo, vista = null, total = 1, onP
         ) : null}
       </div>
     </div>
+  );
+}
+
+// Prenda como figura recortada sobre el escenario, con sombra elíptica en el piso.
+// Si la foto no trae transparencia, se le funden los 4 bordes con una máscara (clase --opaca).
+function Figura({ src, alt }) {
+  const transparente = useTransparencia(src);
+  const clase = transparente === false ? " sr-figura--opaca" : "";
+  return (
+    <span className={`sr-figura${clase}`}>
+      <img src={src} alt={alt} decoding="async" draggable="false" />
+    </span>
   );
 }
