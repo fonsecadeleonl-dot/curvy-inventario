@@ -4,11 +4,13 @@ import { formaPorId, guardarForma, leerFormaGuardada, tieneFotoForma } from "../
 import { useCarrito } from "../lib/carritoContexto.js";
 import { fotoDe } from "../lib/prenda.js";
 import { RUTAS, construirHash } from "../lib/rutas.js";
-import { navegar as navegarHash, volver } from "../lib/useRuta.js";
+import { waLink } from "../lib/contacto.js";
+import { navegar as navegarHash } from "../lib/useRuta.js";
 import { actualizarQuery, chipsDeCategoria, idCategoria } from "../catalogo/filtros.js";
-import { IconoBolsa } from "../iconos.jsx";
+import { IconoBolsa, IconoPercha } from "../iconos.jsx";
+import { WhatsappIcon } from "../../components/CatalogoPublico.jsx";
 import {
-  VALOR_VER_TODO, cuerpoDesdeQuery, enlaceAbsoluto, esIdealPara, indiceCircular, indiceDePrenda, nombreCuerpo, prendasShowroom,
+  VALOR_VER_TODO, cuerpoDesdeQuery, enlaceAbsoluto, etiquetaCorta, indiceCircular, indiceDePrenda, mensajeShowroom, nombreCuerpo, prendasShowroom,
 } from "../showroom/logica.js";
 import { cargarFotoCuerpo } from "../showroom/fotosCuerpo.js";
 import { leerBandera, marcarBandera, useEsMovil, useImagenExiste } from "../showroom/hooks.js";
@@ -17,6 +19,9 @@ import Escenario from "../showroom/Escenario.jsx";
 import TarjetaPrenda, { NombrePrecio } from "../showroom/TarjetaPrenda.jsx";
 import PanelMedir, { TeResalta } from "../showroom/PanelMedir.jsx";
 import CompraShowroom from "../showroom/CompraShowroom.jsx";
+import RielCuerpos from "../showroom/RielCuerpos.jsx";
+import TarjetaFlotante from "../showroom/TarjetaFlotante.jsx";
+import PuntosPrenda from "../showroom/PuntosPrenda.jsx";
 import { IconoMano, IconoVolver } from "../showroom/IconosShowroom.jsx";
 import "../showroom/showroom.css";
 
@@ -26,7 +31,9 @@ const esCampoDeTexto = (el) => el && (el.isContentEditable || ["INPUT", "TEXTARE
 
 // #/showroom?c=&p=&cat= — Probador virtual (docs/showroom-spec.json → showroom_virtual).
 // c = cuerpo (id guardado o de la spec; "todo" = ver sin cuerpo), p = prenda, cat = categoría (ids del catálogo).
-// Celular: capa a pantalla completa (barra propia, escenario y hoja de compra). Escritorio: tarjeta · escenario · panel.
+// Celular (maqueta "Probador virtual de moda Curvy"): capa a pantalla completa con marca + Probador + bolsa, categorías,
+// escenario con riel de cuerpos a la izquierda, tarjeta flotante a la derecha, puntos, ayuda por WhatsApp y barra de compra.
+// Escritorio: tarjeta · escenario · panel.
 export default function PaginaShowroom({ prendas = [], ruta, navegar }) {
   const query = useMemo(() => ruta?.query || {}, [ruta?.query]);
   const movil = useEsMovil();
@@ -35,6 +42,7 @@ export default function PaginaShowroom({ prendas = [], ruta, navegar }) {
   const [cambiandoCuerpo, setCambiandoCuerpo] = useState(false);
   const [vista, setVista] = useState({ prendaId: null, src: null });
   const [pista, setPista] = useState(() => !leerBandera(CLAVE_PISTA));
+  const [tallaElegida, setTallaElegida] = useState({ prendaId: null, talla: "" }); // barra del celular → WhatsApp flotante
   const tira = useRef(null);
 
   const { cuerpo, elegir } = cuerpoDesdeQuery(query.c, guardado);
@@ -107,22 +115,36 @@ export default function PaginaShowroom({ prendas = [], ruta, navegar }) {
   const fondo = conEscenario ? { backgroundImage: `url(${movil ? ESCENARIO.movil : ESCENARIO.escritorio})` } : undefined;
   const hashCarrito = construirHash(RUTAS.carrito);
 
+  const hashInicio = construirHash(RUTAS.home);
+
+  // Celular: la marca lleva al inicio (el botón atrás del teléfono también sale del showroom).
   const barraMovil = movil && (
     <header className="sr-barra">
-      <button type="button" className="sr-barra__volver" onClick={() => (cambiandoCuerpo && !elegir ? setCambiandoCuerpo(false) : volver(construirHash(RUTAS.home)))}>
-        <IconoVolver size={20} /> Volver
-      </button>
-      {!mostrarElegir && (
-        <button type="button" className="sr-chip-cuerpo" onClick={() => setCambiandoCuerpo(true)}
-          aria-label={cuerpo ? `Mi cuerpo: ${nombreCuerpo(cuerpo)}. Cambiar` : "Elegir mi cuerpo"}>
-          {cuerpo ? <>Mi cuerpo: <strong>{nombreCuerpo(cuerpo)}</strong></> : "Elegir mi cuerpo"}
-        </button>
-      )}
-      <a href={hashCarrito} className="sr-barra__bolsa" onClick={(e) => { e.preventDefault(); navegar(hashCarrito); }}
-        aria-label={`Mi carrito, ${cantidadTotal} ${cantidadTotal === 1 ? "prenda" : "prendas"}`}>
-        <IconoBolsa size={24} />
-        {cantidadTotal > 0 && <span className="sr-barra__contador" aria-hidden="true">{cantidadTotal}</span>}
+      <a href={hashInicio} className="sr-marca" onClick={(e) => { e.preventDefault(); navegar(hashInicio); }} aria-label="Curvy Vup, volver al inicio">
+        <span className="sr-marca__nombre">CURVY.VUP
+          <svg className="sr-marca__corazon" viewBox="0 0 24 22" width="18" height="16" aria-hidden="true" focusable="false">
+            <path d="M12 20s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 5.8-8 11-8 11z" fill="none" stroke="var(--c-deep)" strokeWidth="1.6" strokeLinejoin="round" />
+          </svg>
+        </span>
+        <span className="sr-marca__lema">Moda que te abraza</span>
       </a>
+      <div className="sr-barra__acciones">
+        {!mostrarElegir && (
+          <button type="button" className="sr-probador" onClick={() => setCambiandoCuerpo(true)}
+            aria-label={cuerpo ? `Mi cuerpo: ${nombreCuerpo(cuerpo)}, cambiar` : "Probador: elegir mi cuerpo"}>
+            <IconoPercha size={20} />
+            <span className="sr-probador__textos" aria-hidden="true">
+              <span className="sr-probador__titulo">Probador</span>
+              <span className="sr-probador__cuerpo">{cuerpo ? etiquetaCorta(cuerpo) : "Elige tu cuerpo"}</span>
+            </span>
+          </button>
+        )}
+        <a href={hashCarrito} className="sr-barra__bolsa" onClick={(e) => { e.preventDefault(); navegar(hashCarrito); }}
+          aria-label={`Mi carrito, ${cantidadTotal} ${cantidadTotal === 1 ? "prenda" : "prendas"}`}>
+          <IconoBolsa size={22} />
+          {cantidadTotal > 0 && <span className="sr-barra__contador" aria-hidden="true">{cantidadTotal}</span>}
+        </a>
+      </div>
     </header>
   );
 
@@ -131,7 +153,7 @@ export default function PaginaShowroom({ prendas = [], ruta, navegar }) {
       <div className={`${clases} sr--elegir`} style={fondo}>
         {barraMovil}
         <div className="sr-elegir-envoltura">
-          {!movil && cambiandoCuerpo && !elegir && (
+          {cambiandoCuerpo && !elegir && (
             <button type="button" className="sr-enlace sr-elegir__cerrar" onClick={() => setCambiandoCuerpo(false)}>
               <IconoVolver size={18} /> Volver al probador
             </button>
@@ -147,7 +169,7 @@ export default function PaginaShowroom({ prendas = [], ruta, navegar }) {
       {chips.map((c) => (
         <button key={c.id || "todo"} type="button" aria-pressed={c.id === cat} onClick={() => elegirCategoria(c.id)}
           className={`sr-categoria${c.id === cat ? " sr-categoria--activa" : ""}`}>
-          {movil ? c.etiqueta : c.etiqueta.charAt(0) + c.etiqueta.slice(1).toLowerCase()}
+          {c.etiqueta.charAt(0) + c.etiqueta.slice(1).toLowerCase()}
         </button>
       ))}
       {!movil && (
@@ -178,26 +200,39 @@ export default function PaginaShowroom({ prendas = [], ruta, navegar }) {
   const hashFicha = construirHash(RUTAS.producto, { id: prenda.id });
 
   if (movil) {
+    const talla = tallaElegida.prendaId === prenda.id ? tallaElegida.talla : "";
+    const foto = fotoDe(prenda);
     return (
       <div className={clases} style={fondo}>
         {barraMovil}
         {categorias}
         <div className="sr-centro">
           {escenario}
+          <RielCuerpos actual={cuerpo} onElegir={elegirCuerpo} />
+          <TarjetaFlotante prenda={prenda} cuerpo={cuerpo} total={lista.length} onSiguiente={() => pasar(1)} navegar={navegar} />
           {verPista && (
             <p className="sr-pista" role="status"><span className="sr-pista__mano"><IconoMano /></span>Desliza para ver otra prenda</p>
           )}
+          <a className="sr-ayuda" target="_blank" rel="noopener noreferrer" href={waLink(mensajeShowroom({ prenda, talla, cuerpo, enlace }))}>
+            <span className="sr-ayuda__circulo"><WhatsappIcon size={24} /></span>
+            <span className="sr-ayuda__texto">¿Necesitas ayuda?</span>
+          </a>
+          <PuntosPrenda lista={lista} indice={indice} onElegir={elegirPrenda} />
         </div>
         <section className="sr-hoja" aria-label="Comprar esta prenda">
-          <div className="sr-hoja__fila">
-            <a href={hashFicha} className="sr-hoja__nombre" onClick={(e) => { e.preventDefault(); navegar(hashFicha); }}>{nombreDe(prenda)}</a>
-            <p className="sr-hoja__precios">
-              <span className="sr-prenda__precio">{fmt(enOferta ? prenda.precioOferta : prenda.precioVenta)}</span>
-              {enOferta && <s className="sr-prenda__antes">{fmt(prenda.precioVenta)}</s>}
-            </p>
-          </div>
-          {cuerpo && esIdealPara(prenda, cuerpo) && <span className="sr-insignia">Ideal para tu cuerpo</span>}
-          <CompraShowroom key={prenda.id} prenda={prenda} cuerpo={cuerpo} enlace={enlace} compacto />
+          <CompraShowroom key={prenda.id} prenda={prenda} cuerpo={cuerpo} enlace={enlace} compacto
+            onTalla={(t) => setTallaElegida({ prendaId: prenda.id, talla: t })}>
+            <a href={hashFicha} className="sr-hoja__prenda" onClick={(e) => { e.preventDefault(); navegar(hashFicha); }}>
+              <span className="sr-hoja__mini">{foto ? <img src={foto} alt="" /> : null}</span>
+              <span className="sr-hoja__textos">
+                <span className="sr-hoja__nombre">{nombreDe(prenda)}</span>
+                <span className="sr-hoja__precios">
+                  <span className="sr-prenda__precio">{fmt(enOferta ? prenda.precioOferta : prenda.precioVenta)}</span>
+                  {enOferta && <s className="sr-prenda__antes">{fmt(prenda.precioVenta)}</s>}
+                </span>
+              </span>
+            </a>
+          </CompraShowroom>
         </section>
       </div>
     );

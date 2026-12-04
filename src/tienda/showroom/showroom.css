@@ -186,43 +186,131 @@
   .sr-nombre-precio { display: block; padding-bottom: 12px; border-bottom: 1px solid var(--c-blush); }
 }
 
-/* ── Celular: capa a pantalla completa ── */
+/* ── Celular: capa a pantalla completa (maqueta "Probador virtual de moda Curvy") ── */
 .sr--movil { position: fixed; inset: 0; z-index: 700; display: flex; flex-direction: column; overscroll-behavior: contain; }
-.sr-barra { flex: none; height: 56px; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 6px 0 2px; }
-.sr-barra__volver { background: none; border: none; color: var(--c-wood); font-size: 14px; font-weight: 700; display: inline-flex; align-items: center; gap: 4px;
-  min-height: 44px; padding: 0 8px; cursor: pointer; }
-.sr-chip-cuerpo { min-width: 0; max-width: 58vw; min-height: 40px; padding: 0 14px; border-radius: var(--r-pastilla); border: 1.5px solid var(--c-blush);
-  background: var(--c-silk-claro); color: var(--c-wood); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
-.sr-chip-cuerpo strong { color: var(--c-deep); }
-.sr-barra__bolsa { position: relative; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: var(--c-wood); }
-.sr-barra__contador { position: absolute; top: 3px; right: 1px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: var(--r-pastilla); background: var(--c-deep);
+
+/* Barra superior: marca (al inicio) · Probador · bolsa */
+.sr-barra { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 6px 14px; }
+.sr-marca { min-width: 0; display: inline-flex; flex-direction: column; align-items: flex-start; gap: 3px; text-decoration: none; color: var(--c-wood); line-height: 1; min-height: 44px; justify-content: center; }
+.sr-marca__nombre { font-family: var(--font-display); font-weight: 600; font-size: 21px; letter-spacing: .06em; color: var(--c-wood); display: inline-flex; align-items: flex-start; gap: 1px; white-space: nowrap; }
+.sr-marca__corazon { margin-top: -5px; flex: none; }
+.sr-marca__lema { font-size: 8.5px; font-weight: 600; letter-spacing: .3em; text-transform: uppercase; color: var(--c-wood); white-space: nowrap; }
+.sr-barra__acciones { flex: none; display: flex; align-items: center; gap: 8px; }
+.sr-probador { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; max-width: 150px; padding: 0 16px 0 13px; border: none; border-radius: var(--r-pastilla);
+  background: var(--c-wood); color: var(--c-silk); cursor: pointer; box-shadow: var(--sombra-tarjeta); }
+.sr-probador > svg { flex: none; }
+.sr-probador__textos { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; line-height: 1.1; }
+.sr-probador__titulo { font-size: 14px; font-weight: 700; }
+.sr-probador__cuerpo { max-width: 100%; font-size: 10.5px; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sr-barra__bolsa { position: relative; flex: none; width: 44px; height: 44px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  color: var(--c-wood); background: var(--c-silk-claro); box-shadow: var(--sombra-tarjeta); }
+.sr-barra__contador { position: absolute; top: -3px; right: -3px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: var(--r-pastilla); background: var(--c-deep);
   color: var(--c-silk-claro); font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
-.sr--movil > .sr-categorias { flex: none; gap: 8px; padding: 2px 12px 8px; }
-.sr--movil .sr-categoria { font-size: 12px; font-weight: 700; letter-spacing: .08em; padding: 0 14px; min-height: 36px; background: var(--c-silk-claro); border: 1px solid var(--c-blush); }
-.sr--movil .sr-categoria--activa { background: var(--c-deep); border-color: var(--c-deep); }
-.sr--movil .sr-centro { flex: 1; height: auto; }
-.sr--movil .sr-escenario__marco { inset: 0 8px 40px; }
-.sr--movil .sr-escenario__piso { bottom: 30px; height: 44px; width: 82%; }
-.sr--movil .sr-flecha { width: 42px; height: 42px; }
-.sr-hoja { flex: none; padding: 14px 16px calc(14px + env(safe-area-inset-bottom, 0px)); background: var(--c-silk-claro); border-radius: var(--r-menu-inferior);
-  box-shadow: var(--sombra-menu-inferior); display: flex; flex-direction: column; gap: 10px; }
-.sr-hoja__fila { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.sr-hoja__nombre { min-width: 0; font-size: 15px; font-weight: 700; color: var(--c-wood); text-decoration: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sr-hoja__precios { margin: 0; flex: none; display: flex; align-items: baseline; gap: 6px; }
-.sr-hoja__precios .sr-prenda__precio { font-size: 18px; }
-.sr-hoja .sr-insignia { align-self: flex-start; margin-top: -4px; }
-.sr-compra--compacta { gap: 8px; }
-.sr-compra--compacta .sr-tallas { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 6px; }
+
+/* Categorías: una pastilla Silk-claro con scroll horizontal; activa Cashmere-suave con texto Wood */
+.sr--movil > .sr-categorias { flex: none; gap: 2px; margin: 2px 12px 8px; padding: 4px; background: var(--c-silk-claro); border-radius: var(--r-pastilla); box-shadow: var(--sombra-tarjeta); }
+.sr--movil .sr-categoria { font-size: 13.5px; font-weight: 600; padding: 0 14px; min-height: 36px; }
+.sr--movil .sr-categoria--activa, .sr--movil .sr-categoria--activa:hover { background: var(--c-cashmere-suave); color: var(--c-wood); }
+
+/* Escenario: fondo Silk con un arco Blush detrás de la modelo (sin imagen de escenario) */
+.sr--movil .sr-centro { flex: 1; height: auto; overflow: hidden; }
+.sr--movil:not(.sr--con-escenario) .sr-centro::before { content: ""; position: absolute; left: 50%; top: 6px; bottom: 34px; width: 74%; transform: translateX(-50%);
+  border-radius: 999px 999px 0 0; background: var(--c-blush); pointer-events: none; }
+.sr--movil .sr-escenario__marco { inset: 0 6px 26px; }
+.sr--movil .sr-escenario__capa img { border-radius: 18px; }
+.sr--movil .sr-escenario__piso { bottom: 18px; height: 36px; width: 86%; }
+.sr--movil .sr-flecha { display: none; }
+.sr--movil .sr-escenario__pie { left: 10px; right: auto; bottom: 30px; max-width: calc(100% - 104px); min-height: 0; justify-content: flex-start; padding: 0; text-align: left; z-index: 2; }
+.sr--movil .sr-escenario__rotulo { font-size: 10px; line-height: 1.3; padding: 3px 9px; border-radius: 10px; background: var(--c-silk-claro); color: var(--c-wood-suave); }
+.sr--movil .sr-escenario__aviso { font-size: 12px; padding: 7px 11px; }
+
+/* Riel izquierdo: tipos de cuerpo */
+.sr-riel { position: absolute; left: 10px; top: 8px; z-index: 3; display: flex; flex-direction: column; gap: 2px; padding: 6px 4px; border-radius: 28px;
+  background: var(--c-silk-claro); box-shadow: var(--sombra-tarjeta); }
+.sr-riel__cuerpo { width: 60px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 3px 0 4px; border: none; background: none; cursor: pointer; color: var(--c-wood); }
+.sr-riel__figura { width: 42px; height: 42px; border-radius: 50%; display: flex; align-items: center; justify-content: center; overflow: hidden; transition: background var(--t-curvy); }
+.sr-riel__cuerpo--activo .sr-riel__figura { background: var(--c-cashmere-suave); }
+.sr-riel__nombre { font-size: 10.5px; font-weight: 600; line-height: 1.1; white-space: nowrap; }
+.sr-riel__cuerpo--activo .sr-riel__nombre { font-weight: 800; }
+
+/* Tarjeta flotante derecha */
+.sr-flotante { position: absolute; right: 10px; bottom: 118px; z-index: 3; width: min(42%, 172px); display: flex; flex-direction: column; gap: 4px; padding: 8px 8px 10px;
+  border-radius: 22px; background: var(--c-silk-claro); box-shadow: var(--sombra-tarjeta); }
+.sr-flotante__figura { position: relative; aspect-ratio: 1; border-radius: 16px; overflow: hidden; background: var(--c-silk); }
+.sr-flotante__figura > a { display: block; width: 100%; height: 100%; }
+.sr-flotante__figura img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sr-flotante__fav { position: absolute; top: 5px; right: 5px; width: 34px; height: 34px; border-radius: 50%; border: none; background: var(--c-silk-claro);
+  color: var(--c-wood); display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: var(--sombra-tarjeta); }
+.sr-flotante__fav--activa { color: var(--c-deep); }
+.sr-flotante__fav--activa svg path { fill: var(--c-cashmere); }
+.sr-flotante__nombre { padding: 2px 4px 0; font-size: 13px; font-weight: 600; line-height: 1.25; color: var(--c-wood); text-decoration: none;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sr-flotante__pie { display: flex; align-items: center; justify-content: space-between; gap: 4px; padding-left: 4px; }
+.sr-flotante__precios { margin: 0; min-width: 0; display: flex; flex-direction: column; line-height: 1.15; }
+.sr-flotante__precio { font-size: 16px; font-weight: 800; color: var(--c-deep); white-space: nowrap; }
+.sr-flotante__precios .sr-prenda__antes { font-size: 11.5px; }
+.sr-flotante__siguiente { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--c-blush); background: var(--c-silk-claro); color: var(--c-wood);
+  display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: var(--sombra-tarjeta); }
+.sr-flotante__ideal { align-self: flex-start; font-size: 10.5px; padding: 3px 8px; }
+
+/* Ayuda por WhatsApp (abajo a la derecha) */
+.sr-ayuda { position: absolute; right: 8px; bottom: 26px; z-index: 3; width: 82px; display: flex; flex-direction: column; align-items: center; gap: 3px; text-decoration: none; }
+.sr-ayuda__circulo { width: 50px; height: 50px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--c-silk-claro);
+  color: var(--c-whatsapp); box-shadow: var(--sombra-tarjeta); }
+.sr-ayuda__texto { font-size: 10.5px; font-weight: 700; line-height: 1.15; text-align: center; color: var(--c-wood); padding: 2px 6px; border-radius: 8px; background: var(--c-silk-claro); }
+
+/* Puntos de posición */
+.sr-puntos { position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%); z-index: 3; display: flex; }
+.sr-puntos__punto { width: 22px; height: 22px; padding: 0; border: none; background: none; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.sr-puntos__punto span { width: 7px; height: 7px; border-radius: 50%; background: var(--c-blush); transition: background var(--t-curvy), transform var(--t-curvy); }
+.sr-puntos__punto--activo span { background: var(--c-deep); transform: scale(1.25); }
+
+/* Barra de compra inferior */
+.sr-hoja { flex: none; margin: 0 8px calc(8px + env(safe-area-inset-bottom, 0px)); padding: 10px 12px; background: var(--c-silk-claro); border-radius: 28px;
+  box-shadow: var(--sombra-tarjeta); }
+.sr-compra--compacta { gap: 7px; }
+.sr-compra__fila { display: flex; align-items: center; gap: 10px; }
+.sr-hoja__prenda { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--c-wood); }
+.sr-hoja__mini { flex: none; width: 46px; height: 46px; border-radius: 50%; overflow: hidden; background: var(--c-silk); }
+.sr-hoja__mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sr-hoja__textos { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.sr-hoja__nombre { font-size: 13px; font-weight: 600; color: var(--c-wood); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sr-hoja__precios { display: flex; align-items: baseline; gap: 6px; }
+.sr-hoja__precios .sr-prenda__precio { font-size: 17px; }
+.sr-hoja__precios .sr-prenda__antes { font-size: 12px; }
+.sr-compra--compacta .sr-compra__fila .sr-boton { flex: none; min-height: 46px; padding: 0 18px; font-size: 14.5px; gap: 6px; white-space: nowrap; }
+.sr-compra--compacta .sr-tallas { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; gap: 6px; padding: 2px; border-radius: var(--r-pastilla); }
 .sr-compra--compacta .sr-tallas::-webkit-scrollbar { display: none; }
-.sr-compra--compacta .sr-talla { flex: none; min-width: 44px; height: 44px; padding: 0 8px; border-radius: 10px; }
-.sr-compra--compacta .sr-compra__botones { display: grid; grid-template-columns: 1fr 1fr; }
-.sr-compra--compacta .sr-boton { min-height: 48px; padding: 0 8px; font-size: 13.5px; gap: 6px; white-space: nowrap; }
-.sr-pista { position: absolute; left: 50%; bottom: 52px; transform: translateX(-50%); margin: 0; z-index: 3; pointer-events: none; display: flex; align-items: center; gap: 8px;
+.sr-compra--compacta .sr-talla { flex: none; min-width: 40px; height: 38px; padding: 0 9px; font-size: 13px; }
+.sr-compra--compacta .sr-talla--activa, .sr-compra--compacta .sr-talla--activa:hover { background: var(--c-cashmere-suave); border-color: var(--c-cashmere-suave); color: var(--c-wood); }
+.sr-compra--compacta .sr-talla--agotada { border-color: var(--c-blush); }
+.sr-compra--compacta .sr-tallas--falta .sr-talla:not(.sr-talla--agotada) { border-color: var(--c-deep); }
+.sr-compra--compacta .sr-nota { font-size: 11.5px; line-height: 1.35; }
+.sr-compra--compacta .sr-compra__confirma { font-size: 10.5px; }
+
+.sr-pista { position: absolute; left: calc(50% + 34px); top: 10px; transform: translateX(-50%); margin: 0; z-index: 4; pointer-events: none; display: flex; align-items: center; gap: 8px;
   padding: 8px 16px 8px 10px; border-radius: var(--r-pastilla); background: color-mix(in srgb, var(--c-wood) 82%, transparent); color: var(--c-silk-claro);
   font-size: 13px; font-weight: 600; white-space: nowrap; }
 .sr-pista__mano { display: inline-flex; animation: srMano 1.3s var(--ease-curvy) infinite alternate; }
 @keyframes srMano { from { transform: translateX(8px); } to { transform: translateX(-8px); } }
 .sr--movil.sr--elegir .sr-elegir-envoltura { padding: 8px 16px 32px; }
+.sr--movil .sr-elegir__cerrar { margin-bottom: 4px; }
+
+/* 360 px y menos: riel y tarjeta más angostos */
+@media (max-width: 380px) {
+  .sr-barra { padding-left: 10px; padding-right: 8px; gap: 6px; }
+  .sr-marca__nombre { font-size: 18px; }
+  .sr-marca__lema { font-size: 7.5px; letter-spacing: .24em; }
+  .sr-probador { padding: 0 12px 0 10px; gap: 6px; max-width: 128px; }
+  .sr-riel { left: 6px; }
+  .sr-riel__cuerpo { width: 54px; }
+  .sr-riel__figura { width: 38px; height: 38px; }
+  .sr-riel__nombre { font-size: 10px; }
+  .sr-flotante { right: 6px; width: min(42%, 150px); }
+  .sr-flotante__nombre { font-size: 12px; }
+  .sr-flotante__precio { font-size: 14.5px; }
+  .sr-compra--compacta .sr-compra__fila .sr-boton { padding: 0 14px; }
+}
 .sr--movil .sr-elegir__titulo { font-size: 26px; }
 .sr--movil .sr-elegir__cuerpos { grid-template-columns: 1fr; gap: 10px; margin-top: 10px; }
 .sr--movil .sr-elegir__cuerpo { flex-direction: row; align-items: center; gap: 14px; padding: 10px 16px 10px 12px; text-align: left; }

@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   CUERPOS, cuerpoDesdeQuery, normalizarCuerpo, puntosQuiz, resultadoQuiz, ordenarParaCuerpo, prendasShowroom,
   indiceCircular, indiceDePrenda, teResaltaPara, medidasDeTalla, enlaceAbsoluto, mensajeShowroom, mensajeAvisame,
-  mensajePedirFoto, QUIZ,
+  mensajePedirFoto, QUIZ, CUERPOS_RIEL, etiquetaCorta, ventanaPuntos,
 } from "./logica.js";
 
 describe("CUERPOS", () => {
@@ -166,6 +166,68 @@ describe("indiceCircular", () => {
   });
   it("índice inválido cuenta como 0", () => {
     expect(indiceCircular(undefined, 1, 3)).toBe(1);
+  });
+});
+
+describe("CUERPOS_RIEL / etiquetaCorta", () => {
+  it("5 cuerpos en el orden de la maqueta, todos ids válidos", () => {
+    expect(CUERPOS_RIEL.map((c) => c.id)).toEqual(["reloj", "pera", "manzana", "rectangulo", "triangulo_invertido"]);
+    CUERPOS_RIEL.forEach((c) => expect(CUERPOS.some((x) => x.id === c.id)).toBe(true));
+  });
+  it("etiquetas cortas para el riel de 64 px", () => {
+    expect(CUERPOS_RIEL.map((c) => c.etiqueta)).toEqual(["Reloj", "Pera", "Manzana", "Rectáng.", "Triáng."]);
+    CUERPOS_RIEL.forEach((c) => expect(c.etiqueta.length).toBeLessThanOrEqual(8));
+  });
+  it("etiquetaCorta: id desconocido, null o idSpec sin normalizar → vacío", () => {
+    expect(etiquetaCorta("pera")).toBe("Pera");
+    expect(etiquetaCorta("ovalo")).toBe("");
+    expect(etiquetaCorta(null)).toBe("");
+    expect(etiquetaCorta("reloj_arena")).toBe("");
+  });
+});
+
+describe("ventanaPuntos", () => {
+  it("menos prendas que el máximo: todas", () => {
+    expect(ventanaPuntos(2, 5)).toEqual({ desde: 0, hasta: 5 });
+  });
+  it("exactamente el máximo: todas", () => {
+    expect(ventanaPuntos(6, 7)).toEqual({ desde: 0, hasta: 7 });
+  });
+  it("al principio queda pegada al inicio", () => {
+    expect(ventanaPuntos(0, 20)).toEqual({ desde: 0, hasta: 7 });
+    expect(ventanaPuntos(3, 20)).toEqual({ desde: 0, hasta: 7 });
+  });
+  it("en el medio queda centrada en la actual", () => {
+    expect(ventanaPuntos(10, 20)).toEqual({ desde: 7, hasta: 14 });
+  });
+  it("al final queda pegada al último", () => {
+    expect(ventanaPuntos(19, 20)).toEqual({ desde: 13, hasta: 20 });
+    expect(ventanaPuntos(17, 20)).toEqual({ desde: 13, hasta: 20 });
+  });
+  it("la actual siempre queda dentro de la ventana", () => {
+    for (let i = 0; i < 20; i++) {
+      const { desde, hasta } = ventanaPuntos(i, 20);
+      expect(i >= desde && i < hasta).toBe(true);
+      expect(hasta - desde).toBe(7);
+    }
+  });
+  it("máximo par: igual cabe la actual", () => {
+    expect(ventanaPuntos(5, 10, 4)).toEqual({ desde: 3, hasta: 7 });
+  });
+  it("una sola prenda", () => expect(ventanaPuntos(0, 1)).toEqual({ desde: 0, hasta: 1 }));
+  it("total 0, negativo o inválido → vacío", () => {
+    expect(ventanaPuntos(0, 0)).toEqual({ desde: 0, hasta: 0 });
+    expect(ventanaPuntos(0, -3)).toEqual({ desde: 0, hasta: 0 });
+    expect(ventanaPuntos(0, undefined)).toEqual({ desde: 0, hasta: 0 });
+  });
+  it("máximo 0 o negativo → vacío", () => {
+    expect(ventanaPuntos(0, 5, 0)).toEqual({ desde: 0, hasta: 0 });
+    expect(ventanaPuntos(0, 5, -1)).toEqual({ desde: 0, hasta: 0 });
+  });
+  it("índice fuera de rango o inválido se acota", () => {
+    expect(ventanaPuntos(50, 20)).toEqual({ desde: 13, hasta: 20 });
+    expect(ventanaPuntos(-4, 20)).toEqual({ desde: 0, hasta: 7 });
+    expect(ventanaPuntos(undefined, 20)).toEqual({ desde: 0, hasta: 7 });
   });
 });
 

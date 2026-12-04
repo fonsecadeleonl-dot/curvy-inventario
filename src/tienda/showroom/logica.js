@@ -133,6 +133,21 @@ export function indiceCircular(indice, paso, total) {
   return (((base + paso) % total) + total) % total;
 }
 
+// Riel de cuerpos del celular: orden de la maqueta y etiqueta corta (cabe en 64 px). [{ id, etiqueta }]
+const ETIQUETA_RIEL = { reloj: "Reloj", pera: "Pera", manzana: "Manzana", rectangulo: "Rectáng.", triangulo_invertido: "Triáng." };
+export const CUERPOS_RIEL = ["reloj", "pera", "manzana", "rectangulo", "triangulo_invertido"].map((id) => ({ id, etiqueta: ETIQUETA_RIEL[id] }));
+export const etiquetaCorta = (id) => ETIQUETA_RIEL[id] || "";
+
+// Puntos de posición bajo el escenario: como mucho `maximo` puntos, ventana centrada en la prenda actual
+// y pegada a los bordes al principio y al final. Devuelve { desde, hasta } (hasta exclusivo). Lista vacía → { 0, 0 }.
+export function ventanaPuntos(indice, total, maximo = 7) {
+  if (!(total > 0) || !(maximo > 0)) return { desde: 0, hasta: 0 };
+  const largo = Math.min(total, Math.floor(maximo));
+  const actual = Math.min(Math.max(Number.isInteger(indice) ? indice : 0, 0), total - 1);
+  const desde = Math.min(Math.max(actual - Math.floor(largo / 2), 0), total - largo);
+  return { desde, hasta: desde + largo };
+}
+
 // Posición de la prenda pedida (?p=); si no está en la lista, la primera.
 export function indiceDePrenda(lista = [], id) {
   const i = lista.findIndex((p) => p.id === id);

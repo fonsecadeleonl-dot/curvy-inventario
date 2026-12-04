@@ -14,7 +14,9 @@ const cm = (n) => `${String(n).replace(".", ",")} cm`;
 // Tallas (agotadas tachadas → "¿Te avisamos cuando llegue?"), medidas de la talla elegida,
 // "Tu talla la confirmamos con tus medidas", AGREGAR AL CARRITO (talla obligatoria) y PEDIR POR WHATSAPP.
 // Usar con key={prenda.id}: al cambiar de prenda vuelve a empezar sin talla.
-export default function CompraShowroom({ prenda, cuerpo, enlace, compacto = false }) {
+// compacto (barra inferior del celular): `children` (miniatura, nombre, precio) + "Agregar" en la primera fila,
+// tallas debajo; sin medidas ni botón de WhatsApp (lo lleva el flotante). onTalla(talla) avisa la talla elegida.
+export default function CompraShowroom({ prenda, cuerpo, enlace, compacto = false, onTalla, children }) {
   const { agregar } = useCarrito();
   const [talla, setTalla] = useState("");
   const [agotada, setAgotada] = useState("");
@@ -28,10 +30,11 @@ export default function CompraShowroom({ prenda, cuerpo, enlace, compacto = fals
   useEffect(() => { if (aviso) estado.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }); }, [aviso]);
 
   const elegir = (t) => {
-    if (t.agotada) { setAgotada(t.talla); setTalla(""); setAviso(null); return; }
-    setTalla(t.talla);
-    setAgotada("");
+    const nueva = t.agotada ? "" : t.talla;
+    setTalla(nueva);
+    setAgotada(t.agotada ? t.talla : "");
     setAviso(null);
+    onTalla?.(nueva);
   };
 
   const alAgregar = () => {
@@ -44,12 +47,19 @@ export default function CompraShowroom({ prenda, cuerpo, enlace, compacto = fals
     setAviso("agregada");
   };
 
+  const botonAgregar = (
+    <button type="button" className="sr-boton sr-boton--primario" onClick={alAgregar}>
+      <IconoBolsa size={20} /> {compacto ? "Agregar" : "Agregar al carrito"}
+    </button>
+  );
+
   return (
     <div className={`sr-compra${compacto ? " sr-compra--compacta" : ""}`}>
+      {compacto && <div className="sr-compra__fila">{children}{botonAgregar}</div>}
       {tallas.length > 0 && (
         <div>
           {!compacto && <p className="sr-subtitulo" id={`${idTallas}-t`}>Elige tu talla</p>}
-          <div className="sr-tallas" id={idTallas} role="group" aria-label="Tallas">
+          <div className={`sr-tallas${aviso === "falta-talla" ? " sr-tallas--falta" : ""}`} id={idTallas} role="group" aria-label="Tallas">
             {tallas.map((t) => (
               <button key={t.talla} type="button" onClick={() => elegir(t)}
                 className={`sr-talla${t.agotada ? " sr-talla--agotada" : ""}${talla === t.talla ? " sr-talla--activa" : ""}`}
@@ -75,7 +85,8 @@ export default function CompraShowroom({ prenda, cuerpo, enlace, compacto = fals
         </ul>
       )}
 
-      <p className="sr-nota">Tu talla la confirmamos con tus medidas.</p>
+      {/* En la barra del celular el aviso ocupa el lugar de la nota (la barra no crece). */}
+      {!(compacto && (aviso || agotada)) && <p className="sr-nota sr-compra__confirma">Tu talla la confirmamos con tus medidas.</p>}
 
       <div ref={estado} role="status" aria-live="polite" className="sr-compra__estado">
         {aviso === "falta-talla" && <p className="sr-nota sr-nota--error">Elige tu talla para agregarla al carrito.</p>}
@@ -87,15 +98,15 @@ export default function CompraShowroom({ prenda, cuerpo, enlace, compacto = fals
         )}
       </div>
 
-      <div className="sr-compra__botones">
-        <button type="button" className="sr-boton sr-boton--primario" onClick={alAgregar}>
-          <IconoBolsa size={20} /> Agregar al carrito
-        </button>
-        <a className="sr-boton sr-boton--secundario" target="_blank" rel="noopener noreferrer"
-          href={waLink(mensajeShowroom({ prenda, talla, cuerpo, enlace }))}>
-          <span className="sr-boton__wa"><WhatsappIcon size={20} /></span> Pedir por WhatsApp
-        </a>
-      </div>
+      {!compacto && (
+        <div className="sr-compra__botones">
+          {botonAgregar}
+          <a className="sr-boton sr-boton--secundario" target="_blank" rel="noopener noreferrer"
+            href={waLink(mensajeShowroom({ prenda, talla, cuerpo, enlace }))}>
+            <span className="sr-boton__wa"><WhatsappIcon size={20} /></span> Pedir por WhatsApp
+          </a>
+        </div>
+      )}
     </div>
   );
 }
