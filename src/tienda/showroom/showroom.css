@@ -329,3 +329,29 @@
   .sr-panel__sub, .sr-cuerpo__texto { display: none; }
   .sr-panel__icono { width: 40px; height: 40px; }
 }
+
+/* ── Celular: escenario a 100dvh detrás de todo + paneles de vidrio (pedido de Lau, 4-dic-2026) ──
+   Con imagen showroom/escenario-movil.webp se usa la imagen; sin ella, pared, arco alto y piso en CSS. */
+.sr--movil { height: 100vh; height: 100dvh; isolation: isolate; }
+.sr--movil:not(.sr--con-escenario) { background: linear-gradient(to top, #F1D9CF 0 22%, #F7E4D7 22% 100%); }
+.sr--movil:not(.sr--con-escenario)::before { content: ""; position: absolute; z-index: 0; left: 50%; transform: translateX(-50%);
+  top: 10%; bottom: 22%; width: 70%; border-radius: 50% 50% 0 0 / 28% 28% 0 0; background: #E8C3BE; pointer-events: none; }
+.sr--movil > * { position: relative; z-index: 1; }
+/* Sin círculo rosado ni elipse de piso: el escenario ya trae arco y piso */
+.sr--movil:not(.sr--con-escenario) .sr-centro::before { content: none; }
+.sr--movil .sr-escenario__piso { display: none; }
+
+/* Vidrio: header, categorías, riel, tarjeta y barra inferior */
+.sr--movil .sr-barra,
+.sr--movil > .sr-categorias,
+.sr--movil .sr-riel,
+.sr--movil .sr-flotante,
+.sr--movil .sr-hoja {
+  background: rgba(251,241,234,.72);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  border-radius: 28px;
+  box-shadow: 0 8px 24px rgba(48,22,15,.10);
+}
+.sr--movil .sr-barra { margin: calc(8px + env(safe-area-inset-top, 0px)) 8px 8px; padding: 6px 8px 6px 14px; }
+.sr--movil > .sr-categorias { margin: 0 8px 8px; }
