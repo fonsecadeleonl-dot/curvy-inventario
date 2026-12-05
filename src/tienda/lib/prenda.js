@@ -15,6 +15,14 @@ export const fotoDe = (p) => p?.imagenes?.find((src) => src?.trim?.()) || p?.ima
 
 export const tieneImagen = (p) => Boolean(fotoDe(p));
 
+// Firma corta de una foto (largo + final): sirve para saber si fotoRecorte salió de la foto actual.
+export const firmaFoto = (src) => (src ? `${src.length}:${src.slice(-32)}` : "");
+
+// Foto de producto sin fondo (rembg) para la tarjeta del probador. Solo vale si se hizo de la foto
+// principal actual: si el panel cambia la foto, fotoRecorteFuente deja de coincidir y se usa la normal.
+export const fotoRecorteDe = (p) =>
+  (p?.fotoRecorte && p.fotoRecorteFuente && p.fotoRecorteFuente === firmaFoto(fotoDe(p)) ? p.fotoRecorte : "");
+
 // Fecha de alta: `creadoEn` (Timestamp de Firestore o texto) o `fechaIngreso` (ISO, la que guarda Inventario).
 // Sin fecha válida → null.
 export function fechaCreacion(p) {

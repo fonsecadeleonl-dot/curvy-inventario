@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
-  ORDEN_TALLAS, DIAS_NUEVO, fotoDe, tieneImagen, fechaCreacion, msCreacion, esNueva, tallasDeTarjeta, precioEfectivo,
+  ORDEN_TALLAS, DIAS_NUEVO, fotoDe, tieneImagen, fechaCreacion, msCreacion, esNueva, tallasDeTarjeta, precioEfectivo, firmaFoto, fotoRecorteDe,
 } from "./prenda.js";
 
 const HOY = new Date("2026-12-04T12:00:00Z");
@@ -102,5 +102,23 @@ describe("precioEfectivo", () => {
     expect(precioEfectivo({ precioVenta: 100000, ofertaActiva: true, precioOferta: 70000, ofertaHasta: "2099-01-01" })).toBe(70000);
     expect(precioEfectivo({ precioVenta: 100000, ofertaActiva: true, precioOferta: 70000, ofertaHasta: "2000-01-01" })).toBe(100000);
     expect(precioEfectivo({})).toBe(0);
+  });
+});
+
+describe("fotoRecorteDe", () => {
+  const foto = "data:image/webp;base64,AAAABBBBCCCC";
+  const base = { imagenes: [foto], fotoRecorte: "data:image/webp;base64,RECORTE" };
+
+  it("usa el recorte si salió de la foto principal actual", () => {
+    expect(fotoRecorteDe({ ...base, fotoRecorteFuente: firmaFoto(foto) })).toBe(base.fotoRecorte);
+  });
+
+  it("ignora el recorte si la foto principal cambió", () => {
+    expect(fotoRecorteDe({ ...base, imagenes: ["data:image/webp;base64,OTRA"], fotoRecorteFuente: firmaFoto(foto) })).toBe("");
+  });
+
+  it("sin recorte o sin firma devuelve vacío", () => {
+    expect(fotoRecorteDe({ imagenes: [foto] })).toBe("");
+    expect(fotoRecorteDe(base)).toBe("");
   });
 });

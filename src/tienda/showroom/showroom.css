@@ -452,3 +452,7 @@
   .sr--movil .sr-riel__cuerpo { gap: 0; }
   .sr--movil .sr-riel__nombre { line-height: 1.05; }
 }
+
+/* Tarjeta del probador con la foto de producto sin fondo (fotoRecorte, rembg) */
+.sr-flotante__figura img.sr-flotante__recorte { object-fit: contain; mix-blend-mode: normal; padding: 4px; box-sizing: border-box;
+  filter: drop-shadow(0 4px 6px rgba(48,22,15,.12)); }

@@ -1,5 +1,5 @@
 import { fmt, nombreDe, ofertaVigente } from "../../utils.jsx";
-import { fotoDe } from "../lib/prenda.js";
+import { fotoDe, fotoRecorteDe } from "../lib/prenda.js";
 import { RUTAS, construirHash } from "../lib/rutas.js";
 import { useFavoritas } from "../inicio/favoritas.js";
 import { IconoCorazon } from "../iconos.jsx";
@@ -13,7 +13,8 @@ export default function TarjetaFlotante({ prenda, cuerpo, total = 1, onSiguiente
   const nombre = nombreDe(prenda);
   const favorita = esFavorita(prenda.id);
   const enOferta = ofertaVigente(prenda);
-  const foto = fotoDe(prenda);
+  const recorte = fotoRecorteDe(prenda);
+  const foto = recorte || fotoDe(prenda);
   const hashFicha = construirHash(RUTAS.producto, { id: prenda.id });
   const abrirFicha = (e) => { e.preventDefault(); navegar(hashFicha); };
 
@@ -21,7 +22,7 @@ export default function TarjetaFlotante({ prenda, cuerpo, total = 1, onSiguiente
     <article className="sr-flotante" aria-label={nombre}>
       <div className="sr-flotante__figura">
         <a href={hashFicha} onClick={abrirFicha} tabIndex={-1} aria-hidden="true">
-          {foto ? <img src={foto} alt="" /> : <span className="sr-prenda__sin-foto" />}
+          {foto ? <img src={foto} alt="" className={recorte ? "sr-flotante__recorte" : undefined} /> : <span className="sr-prenda__sin-foto" />}
         </a>
         <button type="button" className={`sr-flotante__fav${favorita ? " sr-flotante__fav--activa" : ""}`} aria-pressed={favorita}
           aria-label={favorita ? `Quitar ${nombre} de favoritas` : `Guardar ${nombre} en favoritas`} onClick={() => alternar(prenda.id)}>
