@@ -456,3 +456,7 @@
 /* Tarjeta del probador con la foto de producto sin fondo (fotoRecorte, rembg) */
 .sr-flotante__figura img.sr-flotante__recorte { object-fit: contain; mix-blend-mode: normal; padding: 4px; box-sizing: border-box;
   filter: drop-shadow(0 4px 6px rgba(48,22,15,.12)); }
+
+/* Lema "Moda que abraza tus curvas" (más largo): menos espaciado para que no choque con la pastilla del Probador */
+.sr-marca__lema { letter-spacing: .14em; }
+@media (max-width: 768px) { .sr-marca__lema { font-size: 7.5px; letter-spacing: .1em; } }

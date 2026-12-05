@@ -126,7 +126,7 @@ export default function PaginaShowroom({ prendas = [], ruta, navegar }) {
             <path d="M12 20s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 5.8-8 11-8 11z" fill="none" stroke="var(--c-deep)" strokeWidth="1.6" strokeLinejoin="round" />
           </svg>
         </span>
-        <span className="sr-marca__lema">Moda que te abraza</span>
+        <span className="sr-marca__lema">Moda que abraza tus curvas</span>
       </a>
       <div className="sr-barra__acciones">
         {!mostrarElegir && (

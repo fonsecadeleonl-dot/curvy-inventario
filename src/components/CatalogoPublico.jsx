@@ -254,7 +254,7 @@ export function SeccionCTA({ onVerCatalogo }) {
     <section style={{ background: "var(--c-deep)", padding: "52px 20px" }}>
       <div style={{ maxWidth: 900, margin: "0 auto", display: "flex", flexWrap: "wrap", gap: 40, alignItems: "center", justifyContent: "center" }}>
         <div style={{ color: "#fff", flex: "1 1 240px" }}>
-          <p style={{ fontSize: 16, margin: "0 0 12px", fontWeight: 500 }}>Moda que abraza cada curva</p>
+          <p style={{ fontSize: 16, margin: "0 0 12px", fontWeight: 500 }}>Moda que abraza tus curvas</p>
           <p style={{ fontSize: 16, margin: "0 0 12px", fontWeight: 500 }}>Tallas S a 4XL</p>
           <p style={{ fontSize: 16, margin: 0, fontWeight: 500 }}>Envíos a toda Colombia</p>
         </div>
