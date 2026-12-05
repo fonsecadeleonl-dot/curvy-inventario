@@ -447,4 +447,8 @@
   .sr--movil .sr-riel { gap: 6px; top: 8px; transform: none; }
   .sr--movil .sr-riel__cuerpo { gap: 2px; }
   .sr--movil .sr-riel__figura { width: 44px; height: 44px; }
+  /* Opción b: menos espacio interno (padding 6px, nombre pegado a la silueta); nombres siguen en 2 líneas a 11px */
+  .sr--movil .sr-riel { padding: 6px; }
+  .sr--movil .sr-riel__cuerpo { gap: 0; }
+  .sr--movil .sr-riel__nombre { line-height: 1.05; }
 }
