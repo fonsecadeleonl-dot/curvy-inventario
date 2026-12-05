@@ -437,3 +437,14 @@
 @media (max-width: 768px) {
   .sr--movil .sr-hoja__nombre { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.15; font-size: 11.5px; }
 }
+
+/* ── Celular (5-dic-2026): barra sin nombre (ya está en la tarjeta) y riel compacto ── */
+@media (max-width: 768px) {
+  .sr--movil .sr-hoja__nombre { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .sr--movil .sr-hoja__prenda { max-width: none; }
+  .sr--movil .sr-hoja__precios .sr-prenda__precio { font-size: 15px; }
+  /* Riel: separación 6px, círculo 44px, silueta 26px; arranca bajo las categorías y llega a la cintura de la modelo */
+  .sr--movil .sr-riel { gap: 6px; top: 8px; transform: none; }
+  .sr--movil .sr-riel__cuerpo { gap: 2px; }
+  .sr--movil .sr-riel__figura { width: 44px; height: 44px; }
+}
