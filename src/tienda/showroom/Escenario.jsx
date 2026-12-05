@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { nombreDe } from "../../utils.jsx";
 import { tieneFotoForma } from "../../probador.js";
 import { fotoDe } from "../lib/prenda.js";
@@ -9,31 +9,44 @@ import { IconoAnterior, IconoSiguiente } from "./IconosShowroom.jsx";
 import { useTransparencia } from "./transparencia.js";
 
 const UMBRAL_DESLIZAR = 40; // px horizontales para contar como deslizar
+const FUNDIDO_MS = 250;
+const sinAnimaciones = () => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 // Escenario con la prenda puesta en el cuerpo elegido (fotosForma). Fundido de 250 ms entre fotos.
 // Sin foto para ese cuerpo: foto normal de la prenda + aviso y "Pídenos una foto" (WhatsApp).
 // `vista`: foto del producto elegida en "Vistas del producto" (manda sobre la del cuerpo).
-export default function Escenario({ prenda, cuerpo, vista = null, total = 1, onPaso, enlace = "", onDeslizar }) {
+// soloCuerpo (celular): en el escenario solo va la prenda puesta en el cuerpo; la foto de producto
+// nunca se pinta detrás de la modelo (ya está en la tarjeta), ni como vista ni como respaldo.
+export default function Escenario({ prenda, cuerpo, vista = null, total = 1, onPaso, enlace = "", onDeslizar, soloCuerpo = false }) {
   const marcada = tieneFotoForma(prenda, cuerpo);
   const foto = useFotoCuerpo(prenda.id, cuerpo, marcada);
   const nombre = nombreDe(prenda);
 
+  const conVista = soloCuerpo ? null : vista;
   let actual = null; // { src, tipo: "cuerpo" | "producto" }
-  if (vista) actual = { src: vista, tipo: "producto" };
+  if (conVista) actual = { src: conVista, tipo: "producto" };
   else if (foto.estado === "lista") actual = { src: foto.src, tipo: "cuerpo" };
-  else if (foto.estado === "sin" && fotoDe(prenda)) actual = { src: fotoDe(prenda), tipo: "producto" };
-  const cargando = !vista && foto.estado === "cargando";
-  const sinFotoCuerpo = !vista && cuerpo && foto.estado === "sin";
+  else if (!soloCuerpo && foto.estado === "sin" && fotoDe(prenda)) actual = { src: fotoDe(prenda), tipo: "producto" };
+  const cargando = !conVista && foto.estado === "cargando";
+  const sinFotoCuerpo = !conVista && cuerpo && foto.estado === "sin";
 
-  // Capas para el fundido: la de arriba entra con opacidad; al terminar se quitan las de abajo.
+  // Capas para el fundido: la nueva entra y la anterior sale a la vez (250 ms). La anterior se quita con
+  // un temporizador, no con animationend: con "reducir animaciones" ese evento no llega y la foto vieja
+  // quedaba pegada detrás de la modelo. Nunca hay más de 2 capas, y la de abajo solo durante el fundido.
   const [capas, setCapas] = useState(() => (actual ? [{ n: 0, ...actual }] : []));
   const [contador, setContador] = useState(1);
   if (actual && capas.at(-1)?.src !== actual.src) {
-    setCapas([...capas.slice(-1), { n: contador, ...actual }]);
+    setCapas(sinAnimaciones() ? [{ n: contador, ...actual }] : [...capas.slice(-1), { n: contador, ...actual }]);
     setContador(contador + 1);
   } else if (!actual && capas.length > 0) {
     setCapas([]);
   }
+  const ultima = capas.at(-1)?.n;
+  useEffect(() => {
+    if (capas.length < 2) return undefined;
+    const t = setTimeout(() => setCapas((lista) => lista.slice(-1)), FUNDIDO_MS + 30);
+    return () => clearTimeout(t);
+  }, [capas.length, ultima]);
 
   // Deslizar con el dedo (celular). Solo cuenta si el gesto es más horizontal que vertical.
   const inicio = useRef(null);
@@ -57,12 +70,12 @@ export default function Escenario({ prenda, cuerpo, vista = null, total = 1, onP
       <div className="sr-escenario__marco">
         {cargando && <div className="sr-escenario__cargando" aria-hidden="true" />}
         {capas.map((c, i) => (
-          <div key={c.n} className={`sr-escenario__capa sr-escenario__capa--${c.tipo}${i > 0 ? " sr-escenario__capa--entra" : ""}`}
-            onAnimationEnd={i > 0 ? () => setCapas((lista) => lista.slice(-1)) : undefined}>
+          <div key={c.n} aria-hidden={i < capas.length - 1 || undefined}
+            className={`sr-escenario__capa sr-escenario__capa--${c.tipo}${i < capas.length - 1 ? " sr-escenario__capa--sale" : capas.length > 1 ? " sr-escenario__capa--entra" : ""}`}>
             <Figura src={c.src} alt={i === capas.length - 1 ? alt(c) : ""} />
           </div>
         ))}
-        {!cargando && capas.length === 0 && <div className="sr-escenario__vacio">Sin foto todavía</div>}
+        {!cargando && capas.length === 0 && !soloCuerpo && <div className="sr-escenario__vacio">Sin foto todavía</div>}
       </div>
 
       {total > 1 && (
@@ -78,6 +91,8 @@ export default function Escenario({ prenda, cuerpo, vista = null, total = 1, onP
             Aún no tenemos esta prenda en tu tipo de cuerpo.{" "}
             <a href={waLink(mensajePedirFoto({ prenda, cuerpo, enlace }))} target="_blank" rel="noopener noreferrer">Pídenos una foto</a>
           </p>
+        ) : soloCuerpo && !cuerpo ? (
+          <p className="sr-escenario__aviso">Elige tu tipo de cuerpo para verla puesta.</p>
         ) : capas.at(-1)?.tipo === "cuerpo" && !cargando ? (
           <p className="sr-escenario__rotulo">Imagen de referencia generada con IA para mostrar la horma aproximada.</p>
         ) : null}

@@ -194,7 +194,8 @@ export default function PaginaShowroom({ prendas = [], ruta, navegar }) {
   }
 
   const escenario = (
-    <Escenario prenda={prenda} cuerpo={cuerpo} vista={vistaActual} total={lista.length} onPaso={pasar} enlace={enlace} onDeslizar={cerrarPista} />
+    <Escenario prenda={prenda} cuerpo={cuerpo} vista={vistaActual} total={lista.length} onPaso={pasar} enlace={enlace} onDeslizar={cerrarPista}
+      soloCuerpo={movil} />
   );
   const enOferta = ofertaVigente(prenda);
   const hashFicha = construirHash(RUTAS.producto, { id: prenda.id });

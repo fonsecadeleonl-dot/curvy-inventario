@@ -460,3 +460,8 @@
 /* Lema "Moda que abraza tus curvas" (más largo): menos espaciado para que no choque con la pastilla del Probador */
 .sr-marca__lema { letter-spacing: .14em; }
 @media (max-width: 768px) { .sr-marca__lema { font-size: 7.5px; letter-spacing: .1em; } }
+
+/* Fundido entre fotos del escenario: la capa anterior sale mientras entra la nueva (se quita por temporizador en Escenario.jsx) */
+.sr-escenario__capa--sale { animation: srFundidoSale 250ms var(--ease-curvy) both; pointer-events: none; }
+@keyframes srFundidoSale { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sr-escenario__capa--sale { display: none; } }
