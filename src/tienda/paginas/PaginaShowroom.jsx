@@ -10,7 +10,7 @@ import { actualizarQuery, chipsDeCategoria, idCategoria } from "../catalogo/filt
 import { IconoBolsa, IconoPercha } from "../iconos.jsx";
 import { WhatsappIcon } from "../../components/CatalogoPublico.jsx";
 import {
-  VALOR_VER_TODO, cuerpoDesdeQuery, enlaceAbsoluto, etiquetaCorta, indiceCircular, indiceDePrenda, mensajeShowroom, nombreCuerpo, prendasShowroom,
+  VALOR_VER_TODO, cuerpoDesdeQuery, enlaceAbsoluto, etiquetaCorta, indiceCircular, indiceDePrenda, mensajeShowroomMovil, nombreCuerpo, prendasShowroom,
 } from "../showroom/logica.js";
 import { cargarFotoCuerpo } from "../showroom/fotosCuerpo.js";
 import { leerBandera, marcarBandera, useEsMovil, useImagenExiste } from "../showroom/hooks.js";
@@ -43,6 +43,7 @@ export default function PaginaShowroom({ prendas = [], ruta, navegar }) {
   const [vista, setVista] = useState({ prendaId: null, src: null });
   const [pista, setPista] = useState(() => !leerBandera(CLAVE_PISTA));
   const [tallaElegida, setTallaElegida] = useState({ prendaId: null, talla: "" }); // barra del celular → WhatsApp flotante
+  const [limpio, setLimpio] = useState(false); // celular: tocar la modelo oculta/muestra tarjeta y riel
   const tira = useRef(null);
 
   const { cuerpo, elegir } = cuerpoDesdeQuery(query.c, guardado);
@@ -111,7 +112,7 @@ export default function PaginaShowroom({ prendas = [], ruta, navegar }) {
     return () => clearTimeout(t);
   }, [verPista]);
 
-  const clases = ["sr", movil ? "sr--movil" : "sr--escritorio", conEscenario ? "sr--con-escenario" : ""].filter(Boolean).join(" ");
+  const clases = ["sr", movil ? "sr--movil" : "sr--escritorio", movil && limpio ? "sr--limpio" : "", conEscenario ? "sr--con-escenario" : ""].filter(Boolean).join(" ");
   const fondo = conEscenario ? { backgroundImage: `url(${movil ? ESCENARIO.movil : ESCENARIO.escritorio})` } : undefined;
   const hashCarrito = construirHash(RUTAS.carrito);
 
@@ -195,7 +196,7 @@ export default function PaginaShowroom({ prendas = [], ruta, navegar }) {
 
   const escenario = (
     <Escenario prenda={prenda} cuerpo={cuerpo} vista={vistaActual} total={lista.length} onPaso={pasar} enlace={enlace} onDeslizar={cerrarPista}
-      soloCuerpo={movil} />
+      soloCuerpo={movil} onTocarFigura={movil ? () => setLimpio((v) => !v) : undefined} />
   );
   const enOferta = ofertaVigente(prenda);
   const hashFicha = construirHash(RUTAS.producto, { id: prenda.id });
@@ -210,11 +211,11 @@ export default function PaginaShowroom({ prendas = [], ruta, navegar }) {
         <div className="sr-centro">
           {escenario}
           <RielCuerpos actual={cuerpo} onElegir={elegirCuerpo} prenda={prenda} />
-          <TarjetaFlotante prenda={prenda} cuerpo={cuerpo} total={lista.length} onSiguiente={() => pasar(1)} navegar={navegar} />
+          <TarjetaFlotante prenda={prenda} cuerpo={cuerpo} navegar={navegar} />
           {verPista && (
             <p className="sr-pista" role="status"><span className="sr-pista__mano"><IconoMano /></span>Desliza para ver otra prenda</p>
           )}
-          <a className="sr-ayuda" target="_blank" rel="noopener noreferrer" href={waLink(mensajeShowroom({ prenda, talla, cuerpo, enlace }))}
+          <a className="sr-ayuda" target="_blank" rel="noopener noreferrer" href={waLink(mensajeShowroomMovil({ prenda, talla, cuerpo }))}
             aria-label="¿Necesitas ayuda? Escríbenos por WhatsApp">
             <WhatsappIcon size={26} />
           </a>

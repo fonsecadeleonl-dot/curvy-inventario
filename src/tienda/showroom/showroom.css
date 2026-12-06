@@ -491,3 +491,52 @@
   /* Pastilla bajo la tarjeta flotante (no la tapa) y a la izquierda del WhatsApp */
   .sr--movil .sr-escenario__pie:has(.sr-sinfoto) { bottom: 76px; right: 84px; }
 }
+
+/* ── Celular (5-dic-2026): tarjeta pequeña en la esquina inferior derecha (junto a las piernas, sin tapar torso ni manos),
+   flecha "prenda siguiente" semitransparente en el borde derecho y modo "ver completa" (tocar la modelo oculta tarjeta y riel) ── */
+@media (max-width: 768px) {
+  /* Puntos: 22px de alto a 4px del borde; la tarjeta queda 12px por encima (4 + 22 + 12 = 38px) */
+  .sr--movil .sr-flotante { right: 10px; bottom: 38px; top: auto; transform: none; width: min(32vw, 130px); gap: 3px; padding: 6px 6px 8px; border-radius: 18px; }
+  .sr--movil .sr-flotante__figura { aspect-ratio: 1 / 1; border-radius: 12px; }
+  .sr--movil .sr-flotante__fav { top: 4px; right: 4px; width: 30px; height: 30px; }
+  .sr--movil .sr-flotante__nombre { padding: 0 2px; font-size: 12px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    display: block; -webkit-line-clamp: unset; }
+  .sr--movil .sr-flotante__pie { padding-left: 2px; }
+  .sr--movil .sr-flotante__precio { font-size: 14px; }
+  .sr--movil .sr-flotante__precios .sr-prenda__antes { font-size: 11px; }
+  .sr--movil .sr-flotante__ideal { display: none; } /* tarjeta mínima: foto, ♡, nombre y precio */
+
+  /* WhatsApp pasa a la esquina inferior izquierda (la derecha ahora es de la tarjeta) */
+  .sr--movil .sr-ayuda { right: auto; left: 12px; }
+  /* Pastilla "Pídenos una foto": entre el WhatsApp y la tarjeta */
+  .sr--movil .sr-escenario__pie:has(.sr-sinfoto) { left: 76px; right: calc(min(32vw, 130px) + 18px); bottom: 38px; }
+  .sr--movil .sr-sinfoto { padding: 10px 12px; gap: 8px; }
+  .sr--movil .sr-sinfoto__texto { font-size: 12.5px; }
+  .sr--movil .sr-sinfoto__boton { min-height: 40px; padding: 0 14px; font-size: 13px; }
+
+  /* Flecha "prenda siguiente": borde derecho, media altura, semitransparente */
+  .sr--movil .sr-flecha--der { display: flex; right: 0; top: 50%; transform: translateY(-50%); width: 30px; height: 60px; border-radius: 16px 0 0 16px;
+    border: none; box-shadow: none; z-index: 4; color: #30160F;
+    background: rgba(251,241,234,.45); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
+  .sr--movil .sr-flecha--der svg { width: 20px; height: 20px; opacity: .8; }
+
+  /* Ver completa: tarjeta y riel se van con fundido */
+  .sr--movil .sr-riel, .sr--movil .sr-flotante { transition: opacity 250ms var(--ease-curvy), visibility 0s linear 0s; }
+  .sr--movil.sr--limpio .sr-riel, .sr--movil.sr--limpio .sr-flotante { opacity: 0; visibility: hidden; pointer-events: none;
+    transition: opacity 250ms var(--ease-curvy), visibility 0s linear 250ms; }
+  .sr--movil .sr-escenario__marco { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+}
+
+/* ── Celular (5-dic-2026): barra con tallas pegadas al precio y ⓘ junto a las tallas (sin hueco; Agregar al final),
+   talla elegida #54110F con texto blanco ── */
+@media (max-width: 768px) {
+  .sr--movil .sr-compra--compacta .sr-compra__fila { gap: 4px; }
+  .sr--movil .sr-compra--compacta .sr-tallas { flex: 0 1 auto; }
+  .sr--movil .sr-compra--compacta .sr-info { width: 28px; }
+  .sr--movil .sr-compra--compacta .sr-compra__fila .sr-boton { margin-left: auto; }
+  .sr--movil .sr-compra--compacta .sr-talla--activa, .sr--movil .sr-compra--compacta .sr-talla--activa:hover { background: #54110F; border-color: #54110F; color: #fff; }
+}
+@media (max-width: 768px) {
+  /* "Elige tu talla" al lado del WhatsApp (que ahora está a la izquierda), no encima */
+  .sr--movil .sr-compra__estado { left: 76px; right: 12px; }
+}

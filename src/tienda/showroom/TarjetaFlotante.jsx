@@ -4,11 +4,11 @@ import { RUTAS, construirHash } from "../lib/rutas.js";
 import { useFavoritas } from "../inicio/favoritas.js";
 import { IconoCorazon } from "../iconos.jsx";
 import { esIdealPara } from "./logica.js";
-import { IconoSiguiente } from "./IconosShowroom.jsx";
 
-// Tarjeta flotante derecha del celular: foto, ♡ (favoritas), nombre, precio (+ oferta) y "›" = prenda siguiente.
+// Tarjeta flotante del celular (esquina inferior derecha, junto a las piernas): foto 1:1 con ♡ (favoritas), nombre en 1 línea y precio (+ oferta).
+// La prenda siguiente va en la flecha del borde derecho del escenario.
 // Tocar foto o nombre abre la ficha. Sin puntos de color: las prendas no traen datos de color.
-export default function TarjetaFlotante({ prenda, cuerpo, total = 1, onSiguiente, navegar }) {
+export default function TarjetaFlotante({ prenda, cuerpo, navegar }) {
   const { esFavorita, alternar } = useFavoritas();
   const nombre = nombreDe(prenda);
   const favorita = esFavorita(prenda.id);
@@ -35,11 +35,6 @@ export default function TarjetaFlotante({ prenda, cuerpo, total = 1, onSiguiente
           <span className="sr-flotante__precio">{fmt(enOferta ? prenda.precioOferta : prenda.precioVenta)}</span>
           {enOferta && <s className="sr-prenda__antes">{fmt(prenda.precioVenta)}</s>}
         </p>
-        {total > 1 && (
-          <button type="button" className="sr-flotante__siguiente" aria-label="Prenda siguiente" onClick={onSiguiente}>
-            <IconoSiguiente size={18} />
-          </button>
-        )}
       </div>
       {cuerpo && esIdealPara(prenda, cuerpo) && <span className="sr-insignia sr-flotante__ideal">Ideal para tu cuerpo</span>}
     </article>

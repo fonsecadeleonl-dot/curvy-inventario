@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   CUERPOS, cuerpoDesdeQuery, normalizarCuerpo, puntosQuiz, resultadoQuiz, ordenarParaCuerpo, prendasShowroom,
   indiceCircular, indiceDePrenda, teResaltaPara, medidasDeTalla, enlaceAbsoluto, mensajeShowroom, mensajeAvisame,
-  mensajePedirFoto, mensajePedirFotoMovil, QUIZ, CUERPOS_RIEL, etiquetaCorta, ventanaPuntos,
+  mensajePedirFoto, mensajePedirFotoMovil, mensajeShowroomMovil, enlaceProbador, QUIZ, CUERPOS_RIEL, etiquetaCorta, ventanaPuntos,
 } from "./logica.js";
 
 describe("CUERPOS", () => {
@@ -320,6 +320,22 @@ describe("WhatsApp", () => {
   });
   it("avísame con talla agotada", () => {
     expect(mensajeAvisame({ prenda, talla: "S", enlace })).toBe(`Hola Curvy, me gustó *Blusa Cruzada* en talla *S* pero está agotada. ¿Me avisan cuando llegue?\n${enlace}`);
+  });
+  it("celular con talla: texto exacto con 🤍 y enlace al probador", () => {
+    expect(mensajeShowroomMovil({ prenda, talla: "2XL", cuerpo: "reloj" })).toBe(
+      `Hola Curvy 🤍 Me gustó *Blusa Cruzada* (${precio}) en talla *2XL*. Soy tipo *Reloj de arena*, ¿está disponible?
+https://curvyvup.web.app/#/showroom?c=reloj_arena&p=${prenda.id}`,
+    );
+  });
+  it("celular sin talla: mensaje de siempre con 🤍 y enlace al probador", () => {
+    expect(mensajeShowroomMovil({ prenda, cuerpo: "pera" })).toBe(
+      `Hola Curvy 🤍 Me gustó *Blusa Cruzada* (${precio}). Soy tipo *Pera*, ¿me ayudas a elegir la talla?
+https://curvyvup.web.app/#/showroom?c=pera&p=${prenda.id}`,
+    );
+  });
+  it("enlace del probador sin cuerpo: solo la prenda", () => {
+    expect(enlaceProbador({ prenda })).toBe(`https://curvyvup.web.app/#/showroom?p=${prenda.id}`);
+    expect(mensajeShowroomMovil({ prenda, talla: "M" })).toContain("en talla *M*. ¿Está disponible?");
   });
   it("pedir foto en celular: texto exacto con 🤍 y talla en blanco", () => {
     expect(mensajePedirFotoMovil({ prenda, cuerpo: "rectangulo" })).toBe("Hola Curvy 🤍 Quiero ver *Blusa Cruzada* en cuerpo tipo *Rectángulo*, talla ___");

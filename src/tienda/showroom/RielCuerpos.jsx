@@ -14,7 +14,7 @@ export default function RielCuerpos({ actual, onElegir, prenda = null }) {
         return (
           <button key={c.id} type="button" className={`sr-riel__cuerpo${activo ? " sr-riel__cuerpo--activo" : ""}`}
             aria-pressed={activo} aria-label={`Ver en cuerpo ${nombreCuerpo(c.id)}${conFoto ? ", con foto de esta prenda" : ""}`} onClick={() => onElegir(c.id)}>
-            <span className="sr-riel__figura" aria-hidden="true"><SiluetaIlustrada cuerpo={formaPorId(c.id)?.idSpec} alto={40} />{conFoto && <span className="sr-riel__punto" />}</span>
+            <span className="sr-riel__figura" aria-hidden="true"><SiluetaIlustrada cuerpo={formaPorId(c.id)?.idSpec} alto={44} />{conFoto && <span className="sr-riel__punto" />}</span>
             <span className="sr-riel__nombre" aria-hidden="true">{c.etiqueta}</span>
           </button>
         );

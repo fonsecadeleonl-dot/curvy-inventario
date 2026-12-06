@@ -19,7 +19,8 @@ const sinAnimaciones = () => typeof window !== "undefined" && window.matchMedia?
 // `vista`: foto del producto elegida en "Vistas del producto" (manda sobre la del cuerpo).
 // soloCuerpo (celular): en el escenario solo va la prenda puesta en el cuerpo; la foto de producto
 // nunca se pinta detrás de la modelo (ya está en la tarjeta), ni como vista ni como respaldo.
-export default function Escenario({ prenda, cuerpo, vista = null, total = 1, onPaso, enlace = "", onDeslizar, soloCuerpo = false }) {
+// onTocarFigura (celular): tocar la modelo oculta/muestra tarjeta y riel (deslizar no cuenta como toque).
+export default function Escenario({ prenda, cuerpo, vista = null, total = 1, onPaso, enlace = "", onDeslizar, soloCuerpo = false, onTocarFigura }) {
   const marcada = tieneFotoForma(prenda, cuerpo);
   const foto = useFotoCuerpo(prenda.id, cuerpo, marcada);
   const nombre = nombreDe(prenda);
@@ -69,7 +70,7 @@ export default function Escenario({ prenda, cuerpo, vista = null, total = 1, onP
   return (
     <div className="sr-escenario" onTouchStart={total > 1 ? alTocar : undefined} onTouchEnd={total > 1 ? alSoltar : undefined}>
       <div className="sr-escenario__piso" aria-hidden="true" />
-      <div className="sr-escenario__marco">
+      <div className="sr-escenario__marco" onClick={onTocarFigura}>
         {cargando && <div className="sr-escenario__cargando" aria-hidden="true" />}
         {capas.map((c, i) => (
           <div key={c.n} aria-hidden={i < capas.length - 1 || undefined}

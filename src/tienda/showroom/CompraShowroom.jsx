@@ -41,6 +41,13 @@ export default function CompraShowroom({ prenda, cuerpo, enlace, compacto = fals
   const alAgregar = () => {
     if (!talla) {
       setAviso("falta-talla");
+      // Las tallas tiemblan en cada intento (Web Animations: se repite aunque el aviso ya esté puesto)
+      if (compacto && !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+        document.getElementById(idTallas)?.animate(
+          [{ transform: "translateX(0)" }, { transform: "translateX(-6px)" }, { transform: "translateX(6px)" }, { transform: "translateX(-4px)" }, { transform: "translateX(4px)" }, { transform: "translateX(0)" }],
+          { duration: 400, easing: "ease-in-out" },
+        );
+      }
       document.getElementById(idTallas)?.querySelector("button:not([aria-disabled='true'])")?.focus();
       return;
     }
@@ -83,7 +90,7 @@ export default function CompraShowroom({ prenda, cuerpo, enlace, compacto = fals
           </p>
         )}
         <div ref={estado} role="status" aria-live="polite" className="sr-compra__estado">
-          {aviso === "falta-talla" && <p className="sr-nota sr-nota--error">Elige tu talla para agregarla.</p>}
+          {aviso === "falta-talla" && <p className="sr-nota sr-nota--error">Elige tu talla</p>}
           {aviso === "agregada" && (
             <p className="sr-nota sr-nota--ok">
               Agregada (talla {talla}).{" "}

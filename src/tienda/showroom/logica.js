@@ -191,6 +191,28 @@ export function mensajeShowroom({ prenda, talla = "", cuerpo = null, enlace = ""
   return `Hola Curvy, me gustó *${nombre}* (${precio}).${frase}${cola}`;
 }
 
+// Celular (pedido de Lau, 5-dic-2026): enlace fijo al probador en curvyvup.web.app con cuerpo y prenda.
+export const URL_TIENDA = "https://curvyvup.web.app";
+export function enlaceProbador({ prenda, cuerpo = null }) {
+  const c = formaPorId(cuerpo)?.idSpec;
+  return `${URL_TIENDA}/#/showroom?${c ? `c=${c}&` : ""}p=${encodeURIComponent(prenda.id)}`;
+}
+
+// WhatsApp del probador en celular: con talla, texto exacto pedido; sin talla, el mensaje de siempre con 🤍.
+export function mensajeShowroomMovil({ prenda, talla = "", cuerpo = null }) {
+  const nombre = nombreDe(prenda);
+  const precio = fmt(precioEfectivo(prenda));
+  const tipo = nombreCuerpo(cuerpo);
+  const enlace = `
+${enlaceProbador({ prenda, cuerpo })}`;
+  if (talla) {
+    const frase = tipo ? ` Soy tipo *${tipo}*,` : "";
+    return `Hola Curvy 🤍 Me gustó *${nombre}* (${precio}) en talla *${talla}*.${frase} ${tipo ? "¿está" : "¿Está"} disponible?${enlace}`;
+  }
+  const frase = tipo ? ` Soy tipo *${tipo}*, ¿me ayudas a elegir la talla?` : " ¿Me ayudas a elegir la talla?";
+  return `Hola Curvy 🤍 Me gustó *${nombre}* (${precio}).${frase}${enlace}`;
+}
+
 // Talla agotada: "¿Te avisamos cuando llegue?".
 export const mensajeAvisame = ({ prenda, talla, enlace = "" }) =>
   `Hola Curvy, me gustó *${nombreDe(prenda)}* en talla *${talla}* pero está agotada. ¿Me avisan cuando llegue?${enlace ? `\n${enlace}` : ""}`;
