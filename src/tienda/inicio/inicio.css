@@ -157,3 +157,12 @@
 }
 .slider__manuscrita--larga { font-size: 46px; }
 @media (min-width: 769px) { .slider__manuscrita--larga { font-size: 64px; } }
+
+/* ── Celular (5-dic-2026): ilustraciones de tipos de cuerpo (Magnific/Freepik) en el banner del probador + atribución en el pie ── */
+.banner-prob__ilustracion, .footer-credito { display: none; }
+@media (max-width: 768px) {
+  .banner-prob__cuerpo .banner-prob__mini { display: none; }
+  .banner-prob__ilustracion { display: block; height: 80px; width: auto; }
+  .footer-credito { display: block; flex-basis: 100%; margin: 0; font-size: 12px; color: rgba(255,255,255,.6); }
+  .footer-credito a { color: var(--c-blush); }
+}

@@ -26,6 +26,8 @@ export default function BannerProbador({ navegar }) {
             <li key={id} className={idx >= 4 ? "banner-prob__cuerpo--escritorio" : undefined}>
               <a href={hash} className="banner-prob__cuerpo" onClick={(e) => ir(e, hash)} aria-label={`Probar en cuerpo ${nombre}`}>
                 <span className="banner-prob__mini"><SiluetaCuerpo cuerpo={id} alto={70} /></span>
+                {/* Celular: ilustración de Magnific/Freepik con la paleta Curvy (public/cuerpos/banner) */}
+                <img className="banner-prob__ilustracion" src={`/cuerpos/banner/${id}.svg`} alt="" height={80} loading="lazy" decoding="async" />
                 <span className="banner-prob__nombre">{nombre}</span>
               </a>
             </li>

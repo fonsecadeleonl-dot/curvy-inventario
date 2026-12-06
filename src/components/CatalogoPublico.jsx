@@ -338,6 +338,10 @@ export function Footer() {
               ))}
             </div>
             <p style={{ color: "var(--c-wood-suave)", fontSize: 13, margin: 0 }}>Copyright {new Date().getFullYear()} © Curvy Vup</p>
+            {/* Atribución obligatoria de la licencia gratis de Magnific/Freepik (ilustraciones de tipos de cuerpo, solo en celular). */}
+            <p className="footer-credito">
+              Ilustraciones: <a href="https://www.magnific.com" target="_blank" rel="noopener noreferrer">Designed by Magnific</a> (Freepik)
+            </p>
           </div>
         </div>
       </div>
