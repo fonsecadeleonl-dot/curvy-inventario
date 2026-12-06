@@ -196,6 +196,11 @@ export const mensajeAvisame = ({ prenda, talla, enlace = "" }) =>
   `Hola Curvy, me gustó *${nombreDe(prenda)}* en talla *${talla}* pero está agotada. ¿Me avisan cuando llegue?${enlace ? `\n${enlace}` : ""}`;
 
 // Prenda sin foto en ese cuerpo: "Pídenos una foto".
+// Celular (pedido de Lau, 5-dic-2026): texto exacto, con 🤍 y la talla en blanco para que la clienta la llene.
+export function mensajePedirFotoMovil({ prenda, cuerpo }) {
+  return `Hola Curvy 🤍 Quiero ver *${nombreDe(prenda)}* en cuerpo tipo *${nombreCuerpo(cuerpo)}*, talla ___`;
+}
+
 export function mensajePedirFoto({ prenda, cuerpo = null, enlace = "" }) {
   const tipo = nombreCuerpo(cuerpo);
   const enCuerpo = tipo ? ` en un cuerpo tipo *${tipo}*` : " puesta";

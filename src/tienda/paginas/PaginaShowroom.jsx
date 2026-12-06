@@ -209,7 +209,7 @@ export default function PaginaShowroom({ prendas = [], ruta, navegar }) {
         {categorias}
         <div className="sr-centro">
           {escenario}
-          <RielCuerpos actual={cuerpo} onElegir={elegirCuerpo} />
+          <RielCuerpos actual={cuerpo} onElegir={elegirCuerpo} prenda={prenda} />
           <TarjetaFlotante prenda={prenda} cuerpo={cuerpo} total={lista.length} onSiguiente={() => pasar(1)} navegar={navegar} />
           {verPista && (
             <p className="sr-pista" role="status"><span className="sr-pista__mano"><IconoMano /></span>Desliza para ver otra prenda</p>

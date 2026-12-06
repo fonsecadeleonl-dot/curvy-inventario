@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   CUERPOS, cuerpoDesdeQuery, normalizarCuerpo, puntosQuiz, resultadoQuiz, ordenarParaCuerpo, prendasShowroom,
   indiceCircular, indiceDePrenda, teResaltaPara, medidasDeTalla, enlaceAbsoluto, mensajeShowroom, mensajeAvisame,
-  mensajePedirFoto, QUIZ, CUERPOS_RIEL, etiquetaCorta, ventanaPuntos,
+  mensajePedirFoto, mensajePedirFotoMovil, QUIZ, CUERPOS_RIEL, etiquetaCorta, ventanaPuntos,
 } from "./logica.js";
 
 describe("CUERPOS", () => {
@@ -320,6 +320,10 @@ describe("WhatsApp", () => {
   });
   it("avísame con talla agotada", () => {
     expect(mensajeAvisame({ prenda, talla: "S", enlace })).toBe(`Hola Curvy, me gustó *Blusa Cruzada* en talla *S* pero está agotada. ¿Me avisan cuando llegue?\n${enlace}`);
+  });
+  it("pedir foto en celular: texto exacto con 🤍 y talla en blanco", () => {
+    expect(mensajePedirFotoMovil({ prenda, cuerpo: "rectangulo" })).toBe("Hola Curvy 🤍 Quiero ver *Blusa Cruzada* en cuerpo tipo *Rectángulo*, talla ___");
+    expect(mensajePedirFotoMovil({ prenda, cuerpo: "reloj" })).toContain("tipo *Reloj de arena*");
   });
   it("pedir foto con y sin cuerpo", () => {
     expect(mensajePedirFoto({ prenda, cuerpo: "manzana", enlace })).toBe(`Hola Curvy, quiero ver *Blusa Cruzada* en un cuerpo tipo *Manzana*. ¿Me mandan una foto?\n${enlace}`);

@@ -34,12 +34,12 @@ function contorno({ hombro, busto, cintura, cadera }) {
   ].join(" ");
 }
 
-export function SiluetaCuerpo({ cuerpo, alto = 72 }) {
+export function SiluetaCuerpo({ cuerpo, alto = 72, color = "var(--c-wood)" }) {
   const forma = FORMAS[cuerpo] || FORMAS.rectangulo;
   return (
     <svg viewBox="0 0 100 140" height={alto} width={(alto * 100) / 140} aria-hidden="true" focusable="false" style={{ display: "block" }}>
-      <circle cx="50" cy="13" r="9" fill="var(--c-wood)" />
-      <path d={contorno(forma)} fill="var(--c-wood)" />
+      <circle cx="50" cy="13" r="9" fill={color} />
+      <path d={contorno(forma)} fill={color} />
     </svg>
   );
 }

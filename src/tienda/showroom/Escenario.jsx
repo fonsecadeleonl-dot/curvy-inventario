@@ -3,7 +3,9 @@ import { nombreDe } from "../../utils.jsx";
 import { tieneFotoForma } from "../../probador.js";
 import { fotoDe } from "../lib/prenda.js";
 import { waLink } from "../lib/contacto.js";
-import { mensajePedirFoto, nombreCuerpo } from "./logica.js";
+import { mensajePedirFoto, mensajePedirFotoMovil, nombreCuerpo } from "./logica.js";
+import { formaPorId } from "../../probador.js";
+import { SiluetaCuerpo } from "../inicio/siluetas/Siluetas.jsx";
 import { useFotoCuerpo } from "./hooks.js";
 import { IconoAnterior, IconoSiguiente } from "./IconosShowroom.jsx";
 import { useTransparencia } from "./transparencia.js";
@@ -76,6 +78,11 @@ export default function Escenario({ prenda, cuerpo, vista = null, total = 1, onP
           </div>
         ))}
         {!cargando && capas.length === 0 && !soloCuerpo && <div className="sr-escenario__vacio">Sin foto todavía</div>}
+        {soloCuerpo && sinFotoCuerpo && (
+          <div className="sr-escenario__capa sr-escenario__capa--silueta" aria-hidden="true">
+            <span className="sr-figura sr-figura--silueta"><SiluetaCuerpo cuerpo={formaPorId(cuerpo)?.idSpec} alto={400} color="#E8C3BE" /></span>
+          </div>
+        )}
       </div>
 
       {total > 1 && (
@@ -86,7 +93,12 @@ export default function Escenario({ prenda, cuerpo, vista = null, total = 1, onP
       )}
 
       <div className="sr-escenario__pie" aria-live="polite">
-        {sinFotoCuerpo ? (
+        {soloCuerpo && sinFotoCuerpo ? (
+          <div className="sr-sinfoto" role="status">
+            <p className="sr-sinfoto__texto">Aún no tenemos esta prenda en cuerpo {nombreCuerpo(cuerpo)}</p>
+            <a className="sr-sinfoto__boton" href={waLink(mensajePedirFotoMovil({ prenda, cuerpo }))} target="_blank" rel="noopener noreferrer">Pídenos una foto</a>
+          </div>
+        ) : sinFotoCuerpo ? (
           <p className="sr-escenario__aviso">
             Aún no tenemos esta prenda en tu tipo de cuerpo.{" "}
             <a href={waLink(mensajePedirFoto({ prenda, cuerpo, enlace }))} target="_blank" rel="noopener noreferrer">Pídenos una foto</a>
