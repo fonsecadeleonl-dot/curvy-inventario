@@ -92,11 +92,11 @@ export function categoriasCirculos(categoriasFS = [], prendas = []) {
 // Tipos de cuerpo del Probador (ids = docs/showroom-spec.json → datos_firestore.campos_nuevos.showroom.imagenes).
 // El celular muestra los 4 primeros; escritorio los 5.
 export const CUERPOS = [
-  { id: "reloj_arena", nombre: "Reloj de arena" },
-  { id: "pera", nombre: "Pera" },
-  { id: "manzana", nombre: "Manzana" },
-  { id: "rectangulo", nombre: "Rectángulo" },
-  { id: "triangulo_invertido", nombre: "Triángulo invertido" },
+  { id: "reloj_arena", nombre: "Reloj de arena", frase: "Busto y caderas parejos, cintura marcada" },
+  { id: "pera", nombre: "Pera", frase: "Mis caderas son más anchas que mis hombros" },
+  { id: "manzana", nombre: "Manzana", frase: "Mi volumen está más en el abdomen" },
+  { id: "rectangulo", nombre: "Rectángulo", frase: "Hombros, cintura y caderas parecidos" },
+  { id: "triangulo_invertido", nombre: "Triángulo invertido", frase: "Mis hombros son más anchos que mis caderas" },
 ];
 
 // ── Slider principal ──────────────────────────────────────────────────

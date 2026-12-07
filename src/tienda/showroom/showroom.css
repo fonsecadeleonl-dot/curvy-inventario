@@ -540,3 +540,12 @@
   /* "Elige tu talla" al lado del WhatsApp (que ahora está a la izquierda), no encima */
   .sr--movil .sr-compra__estado { left: 76px; right: 12px; }
 }
+
+/* ── Celular (6-dic-2026): entrada con fundido desde el banner de la home; pista de la primera vez en dos frases ── */
+@media (max-width: 768px) {
+  .sr--movil.sr--fundido { animation: srFundido 300ms var(--ease-curvy) both; }
+  .sr--movil .sr-pista { font-size: 12.5px; line-height: 1.3; text-align: left; }
+  .sr--movil .sr-pista__textos { display: flex; flex-direction: column; }
+  .sr--movil .sr-pista__sep { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .sr--movil.sr--fundido { animation: none; } }

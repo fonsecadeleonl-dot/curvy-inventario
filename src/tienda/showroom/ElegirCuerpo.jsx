@@ -6,8 +6,9 @@ import { IconoCheck } from "./IconosShowroom.jsx";
 // Pantalla "¿Cómo es tu cuerpo?" (spec showroom_virtual.elegir_cuerpo_pantalla) con quiz de 3 preguntas
 // (una por pantalla) y resultado. Un toque en un cuerpo elige y listo, sin botón de confirmar.
 // onElegir(id) · onVerTodo() · actual: cuerpo ya elegido (al cambiarlo desde el chip) o null.
-export default function ElegirCuerpo({ actual = null, onElegir, onVerTodo }) {
-  const [paso, setPaso] = useState("lista"); // "lista" | "quiz" | "resultado"
+// conQuiz: abre directo en el quiz ("No sé, ayúdame" de la hoja del banner de la home).
+export default function ElegirCuerpo({ actual = null, onElegir, onVerTodo, conQuiz = false }) {
+  const [paso, setPaso] = useState(conQuiz ? "quiz" : "lista"); // "lista" | "quiz" | "resultado"
   const [respuestas, setRespuestas] = useState([]);
   const titulo = useRef(null);
 

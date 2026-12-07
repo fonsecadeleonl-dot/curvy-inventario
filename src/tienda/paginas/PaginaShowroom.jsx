@@ -6,6 +6,7 @@ import { fotoDe } from "../lib/prenda.js";
 import { RUTAS, construirHash } from "../lib/rutas.js";
 import { waLink } from "../lib/contacto.js";
 import { navegar as navegarHash } from "../lib/useRuta.js";
+import { consumirFundido } from "../lib/fundido.js";
 import { actualizarQuery, chipsDeCategoria, idCategoria } from "../catalogo/filtros.js";
 import { IconoBolsa, IconoPercha } from "../iconos.jsx";
 import { WhatsappIcon } from "../../components/CatalogoPublico.jsx";
@@ -25,7 +26,7 @@ import PuntosPrenda from "../showroom/PuntosPrenda.jsx";
 import { IconoMano, IconoVolver } from "../showroom/IconosShowroom.jsx";
 import "../showroom/showroom.css";
 
-const CLAVE_PISTA = "curvy_pista_showroom";
+const CLAVE_PISTA = "curvy_pista_vista";
 const ESCENARIO = { escritorio: "/showroom/escenario-escritorio.webp", movil: "/showroom/escenario-movil.webp" };
 const esCampoDeTexto = (el) => el && (el.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(el.tagName));
 
@@ -44,6 +45,7 @@ export default function PaginaShowroom({ prendas = [], ruta, navegar }) {
   const [pista, setPista] = useState(() => !leerBandera(CLAVE_PISTA));
   const [tallaElegida, setTallaElegida] = useState({ prendaId: null, talla: "" }); // barra del celular → WhatsApp flotante
   const [limpio, setLimpio] = useState(false); // celular: tocar la modelo oculta/muestra tarjeta y riel
+  const [fundido] = useState(consumirFundido); // entra con fundido si viene del banner de la home
   const tira = useRef(null);
 
   const { cuerpo, elegir } = cuerpoDesdeQuery(query.c, guardado);
@@ -64,9 +66,9 @@ export default function PaginaShowroom({ prendas = [], ruta, navegar }) {
     guardarForma(id);
     setGuardado(id);
     setCambiandoCuerpo(false);
-    irA({ c: formaPorId(id)?.idSpec || id, p: prenda?.id });
+    irA({ c: formaPorId(id)?.idSpec || id, p: prenda?.id, quiz: null });
   };
-  const verTodo = () => { setCambiandoCuerpo(false); irA({ c: VALOR_VER_TODO, p: prenda?.id }); };
+  const verTodo = () => { setCambiandoCuerpo(false); irA({ c: VALOR_VER_TODO, p: prenda?.id, quiz: null }); };
   const cerrarPista = () => { if (pista) { setPista(false); marcarBandera(CLAVE_PISTA); } };
   const pasar = (paso) => {
     if (lista.length < 2) return;
@@ -104,15 +106,16 @@ export default function PaginaShowroom({ prendas = [], ruta, navegar }) {
     tira.current?.querySelector("[aria-current='true']")?.scrollIntoView({ block: "nearest", inline: "center", behavior: "smooth" });
   }, [prenda?.id]);
 
-  // La pista "Desliza para ver otra prenda" se muestra una sola vez y se va sola.
-  const verPista = pista && movil && !mostrarElegir && lista.length > 1;
+  // Pista de la primera vez (curvy_pista_vista): se cierra al tocar cualquier parte de la pantalla.
+  const verPista = pista && movil && !mostrarElegir;
   useEffect(() => {
     if (!verPista) return undefined;
-    const t = setTimeout(() => { setPista(false); marcarBandera(CLAVE_PISTA); }, 5000);
-    return () => clearTimeout(t);
+    const alTocar = () => { setPista(false); marcarBandera(CLAVE_PISTA); };
+    window.addEventListener("pointerdown", alTocar, { capture: true, once: true });
+    return () => window.removeEventListener("pointerdown", alTocar, { capture: true });
   }, [verPista]);
 
-  const clases = ["sr", movil ? "sr--movil" : "sr--escritorio", movil && limpio ? "sr--limpio" : "", conEscenario ? "sr--con-escenario" : ""].filter(Boolean).join(" ");
+  const clases = ["sr", movil ? "sr--movil" : "sr--escritorio", movil && limpio ? "sr--limpio" : "", movil && fundido ? "sr--fundido" : "", conEscenario ? "sr--con-escenario" : ""].filter(Boolean).join(" ");
   const fondo = conEscenario ? { backgroundImage: `url(${movil ? ESCENARIO.movil : ESCENARIO.escritorio})` } : undefined;
   const hashCarrito = construirHash(RUTAS.carrito);
 
@@ -159,7 +162,7 @@ export default function PaginaShowroom({ prendas = [], ruta, navegar }) {
               <IconoVolver size={18} /> Volver al probador
             </button>
           )}
-          <ElegirCuerpo actual={cuerpo} onElegir={elegirCuerpo} onVerTodo={verTodo} />
+          <ElegirCuerpo actual={cuerpo} onElegir={elegirCuerpo} onVerTodo={verTodo} conQuiz={query.quiz === "1"} />
         </div>
       </div>
     );
@@ -213,7 +216,8 @@ export default function PaginaShowroom({ prendas = [], ruta, navegar }) {
           <RielCuerpos actual={cuerpo} onElegir={elegirCuerpo} prenda={prenda} />
           <TarjetaFlotante prenda={prenda} cuerpo={cuerpo} navegar={navegar} />
           {verPista && (
-            <p className="sr-pista" role="status"><span className="sr-pista__mano"><IconoMano /></span>Desliza para ver otra prenda</p>
+            <p className="sr-pista" role="status"><span className="sr-pista__mano"><IconoMano /></span>
+              <span className="sr-pista__textos"><span>Desliza para ver más prendas</span><span className="sr-pista__sep"> · </span><span>Elige tu talla y agrégala</span></span></p>
           )}
           <a className="sr-ayuda" target="_blank" rel="noopener noreferrer" href={waLink(mensajeShowroomMovil({ prenda, talla, cuerpo }))}
             aria-label="¿Necesitas ayuda? Escríbenos por WhatsApp">

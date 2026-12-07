@@ -166,3 +166,33 @@
   .footer-credito { display: block; flex-basis: 100%; margin: 0; font-size: 12px; color: rgba(255,255,255,.6); }
   .footer-credito a { color: var(--c-blush); }
 }
+
+/* ── Celular (6-dic-2026): banner del probador con las 5 tarjetas de cuerpo en scroll horizontal
+   y hoja inferior "¿Cómo es tu cuerpo?" para "Probar ahora" sin cuerpo guardado ── */
+@media (max-width: 768px) {
+  .banner-prob__cuerpos { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none;
+    margin: 0 -16px; padding: 0 16px 2px; scroll-padding: 0 16px; }
+  .banner-prob__cuerpos::-webkit-scrollbar { display: none; }
+  .banner-prob__cuerpos > li { flex: 0 0 calc((100% - 24px) / 3.6); scroll-snap-align: start; }
+  .banner-prob__cuerpo--escritorio { display: block; }
+  .banner-prob__cuerpo { height: 100%; }
+}
+.hoja-cuerpo { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: flex-end; background: rgba(48,22,15,.38);
+  animation: hojaFondo 250ms var(--ease-curvy) both; }
+.hoja-cuerpo__panel { width: 100%; max-height: 88dvh; overflow-y: auto; box-sizing: border-box; padding: 8px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+  border-radius: 28px 28px 0 0; background: #FBF1EA; box-shadow: 0 -8px 24px rgba(48,22,15,.14); animation: hojaSube 280ms var(--ease-curvy) both; }
+.hoja-cuerpo__agarre { display: block; width: 40px; height: 4px; margin: 0 auto 12px; border-radius: 4px; background: rgba(48,22,15,.2); }
+.hoja-cuerpo__titulo { margin: 0 0 12px; font-family: var(--font-text); font-size: 20px; font-weight: 700; color: #30160F; text-align: center; }
+.hoja-cuerpo__lista { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.hoja-cuerpo__opcion { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 14px; box-sizing: border-box; text-align: left;
+  border: 1.5px solid transparent; border-radius: 18px; background: #fff; color: #30160F; cursor: pointer; font: inherit; }
+.hoja-cuerpo__opcion:active, .hoja-cuerpo__opcion:focus-visible { border-color: #54110F; outline: none; }
+.hoja-cuerpo__figura { flex: none; width: 40px; height: 44px; border-radius: 50%; background: #FBDDE0; display: flex; align-items: center; justify-content: center; color: #30160F; }
+.hoja-cuerpo__textos { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hoja-cuerpo__frase { font-size: 14px; font-weight: 600; line-height: 1.3; }
+.hoja-cuerpo__nombre { font-size: 12px; color: #54110F; }
+.hoja-cuerpo__ayuda { display: block; margin: 14px auto 0; padding: 10px 16px; border: none; background: none; color: #54110F; font: inherit; font-size: 14px;
+  font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+@keyframes hojaFondo { from { opacity: 0; } to { opacity: 1; } }
+@keyframes hojaSube { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .hoja-cuerpo, .hoja-cuerpo__panel { animation: none; } }
