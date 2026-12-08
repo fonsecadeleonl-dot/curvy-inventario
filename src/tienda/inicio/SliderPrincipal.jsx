@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 const INTERVALO_MS = 5000;
 const UMBRAL_SWIPE = 40;
 const MEDIA_MOVIL = "(max-width: 768px)";
+const MEDIA_ESCRITORIO = "(min-width: 1024px)";
 const MEDIA_SIN_MOVIMIENTO = "(prefers-reduced-motion: reduce)";
 
 function useMedia(consulta) {
@@ -32,6 +33,7 @@ export default function SliderPrincipal({ slides, navegar }) {
   const [pausado, setPausado] = useState(false);
   const [reinicio, setReinicio] = useState(0);
   const esMovil = useMedia(MEDIA_MOVIL);
+  const esEscritorio = useMedia(MEDIA_ESCRITORIO);
   const sinMovimiento = useMedia(MEDIA_SIN_MOVIMIENTO);
   const toque = useRef(null);
   const total = slides.length;
@@ -73,6 +75,10 @@ export default function SliderPrincipal({ slides, navegar }) {
         const visible = idx === actual;
         const imagen = esMovil ? s.imagenMovil : s.imagen;
         const pos = esMovil ? s.posicionMovil : s.posicion;
+        // Escritorio: un slide sin titular sube su subtítulo a titular ("Vestido Cacao") y el botón de los slides del admin dice "Comprar ahora →".
+        const titular = esEscritorio ? s.titular || s.subtitulo : s.titular;
+        const subtitulo = esEscritorio && !s.titular ? "" : s.subtitulo;
+        const boton = esEscritorio && s.completa && s.boton ? "Comprar ahora" : s.boton;
         return (
           <div key={s.id} className={`slider__slide${visible ? " slider__slide--activo" : ""}${s.completa ? " slider__slide--completa" : ""}`}
             aria-roledescription="diapositiva" aria-label={`${idx + 1} de ${total}`} aria-hidden={!visible} inert={!visible}>
@@ -85,16 +91,16 @@ export default function SliderPrincipal({ slides, navegar }) {
             )}
             <div className="slider__texto">
               {s.manuscrita && (
-                <p className={`slider__manuscrita${s.manuscrita.length > 9 ? " slider__manuscrita--larga" : ""}`}>{s.manuscrita}{!s.titular && <CorazonFirma />}</p>
+                <p className={`slider__manuscrita${s.manuscrita.length > 9 ? " slider__manuscrita--larga" : ""}`}>{s.manuscrita}{!titular && <CorazonFirma />}</p>
               )}
-              {s.titular && (
-                <h2 className="slider__titular">{s.titular}{s.manuscrita && <CorazonFirma />}</h2>
+              {titular && (
+                <h2 className="slider__titular">{titular}{s.manuscrita && <CorazonFirma />}</h2>
               )}
-              {s.subtitulo && <p className="slider__sub">{s.subtitulo}{s.manuscrita && <CorazonFirma mini />}</p>}
-              {s.boton && (
+              {subtitulo && <p className="slider__sub">{subtitulo}{s.manuscrita && <CorazonFirma mini />}</p>}
+              {boton && (
                 <a href={s.enlace} className="slider__boton" onClick={(e) => abrir(e, s)}
                   {...(s.externo ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
-                  {s.boton.replace(/\s*→\s*$/, "")}
+                  {boton.replace(/\s*→\s*$/, "")}
                   <span aria-hidden="true">→</span>
                 </a>
               )}

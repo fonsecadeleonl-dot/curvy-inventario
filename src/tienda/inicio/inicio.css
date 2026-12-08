@@ -138,7 +138,6 @@
 .seccion-home { padding: 36px 16px 0; }
 .seccion-home__cabeza { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; margin-bottom: 18px; }
 .titulo-seccion { position: relative; margin: 0; padding-bottom: 10px; font-family: var(--font-display); font-weight: 700; font-size: 28px; line-height: 1.05; color: var(--c-wood); }
-.titulo-seccion__subrayado { position: absolute; left: 4px; bottom: -2px; width: 78%; height: 14px; }
 .seccion-home__ver { flex-shrink: 0; display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--c-deep); font-size: 15px; font-weight: 600; text-decoration: none; }
 .favoritas-grilla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .novedades-carrusel { list-style: none; margin: 0 -16px; padding: 4px 16px 12px; display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory;
@@ -196,3 +195,215 @@
 @keyframes hojaFondo { from { opacity: 0; } to { opacity: 1; } }
 @keyframes hojaSube { from { transform: translateY(100%); } to { transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .hoja-cuerpo, .hoja-cuerpo__panel { animation: none; } }
+
+/* ── Escritorio (8-dic-2026, min-width 1024px): contenedor amplio en toda la home ──
+   max-width 1600px y padding lateral clamp(32px, 4vw, 80px) (el encabezado usa el mismo, ver HeaderEscritorio.jsx);
+   el texto del slider arranca en el mismo borde. Grillas de producto: 4 columnas (gap 24px) y 5 desde 1440px.
+   La 5.ª prenda de Favoritas, Lo más nuevo y Ofertas solo se ve desde 1440px (en celular y hasta 1439px quedan las 4 de siempre).
+   Ofertas usa en escritorio la misma tarjeta de Favoritas (.grilla-escritorio); en celular, la grilla editorial de siempre. */
+.home .grilla-escritorio { display: none; }
+@media (max-width: 1439px) { .home .favoritas-grilla > :nth-child(5), .home .grilla > :nth-child(5), .home .grilla-escritorio > :nth-child(5) { display: none !important; } }
+@media (min-width: 1024px) {
+  .home { --home-ancho: 1600px; --home-pad: clamp(32px, 4vw, 80px); }
+  .slider__texto { left: max(var(--home-pad), calc((100% - var(--home-ancho)) / 2 + var(--home-pad))); }
+
+  .home .seccion-home, .home .of-gutter, .home .home-ancho { max-width: var(--home-ancho) !important; margin-inline: auto; padding-inline: var(--home-pad); }
+  .home .home-banda { padding-inline: 0 !important; }
+  .home .categorias-circ, .home .banner-prob { width: calc(100% - 2 * var(--home-pad)); max-width: calc(var(--home-ancho) - 2 * var(--home-pad)); margin-inline: auto; }
+
+  .home .titulo-seccion, .home .home-titulo { font-size: 48px !important; }
+
+  .home .grilla--solo-movil { display: none; }
+  .home .grilla-escritorio { display: grid; }
+  .home .grilla-escritorio__item { display: flex; min-width: 0; }
+  .home .grilla-escritorio__item > .tarjeta-prod { flex: 1; }
+  .home .favoritas-grilla, .home .novedades-carrusel, .home .grilla, .home .grilla-escritorio { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
+  .home .tarjeta-prod__nombre { font-size: 16px; }
+  .home .tarjeta-prod__precio { font-size: 20px; }
+  .home .tarjeta-prod__precios { padding-right: 56px; }
+  .home .tarjeta-prod__carrito { width: 48px; height: 48px; }
+}
+@media (min-width: 1440px) {
+  .home .favoritas-grilla, .home .novedades-carrusel, .home .grilla, .home .grilla-escritorio { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .home .novedades-carrusel__item:nth-child(5) { display: flex; }
+}
+
+/* ── Escritorio (8-dic-2026, min-width 1024px): slider, foto editorial, banda de frases y redes del footer ──
+   Celular y tablet sin cambios (franja fucsia SeccionCTA, slider y footer de siempre). */
+.frases { display: none; }
+@media (min-width: 1024px) {
+  .slider { height: 80vh; max-height: none; min-height: 560px; }
+  .slider__manuscrita, .slider__manuscrita--larga { font-size: 72px; }
+  .slider__titular { font-size: 64px; }
+  .slider__sub { font-size: 20px; }
+  .slider__boton { height: 56px; padding: 0 32px; font-size: 16px; }
+
+  .home .of-banner img { max-height: 80vh; object-fit: cover; }
+
+  .home .home-cta-movil { display: none; }
+  .frases { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 28px; height: 280px; box-sizing: border-box;
+    padding: 0 var(--home-pad); background: #54110F; }
+  .frases__pista { display: grid; width: 100%; max-width: var(--home-ancho); }
+  .frases__frase { grid-area: 1 / 1; margin: 0; text-align: center; font-family: var(--font-manuscrita); font-weight: 400; font-size: 56px; line-height: 1.2;
+    color: #F7E4D7; opacity: 0; transition: opacity .8s ease-in-out; }
+  .frases__frase--activa { opacity: 1; }
+  .frases__boton { box-shadow: 0 4px 20px rgba(0,0,0,.2); }
+
+  .home .footer-red { width: 40px !important; height: 40px !important; background: #F7E4D7 !important; border: none !important; color: #54110F !important; }
+  .home .footer-red svg { width: 20px; height: 20px; }
+  .home .footer-red:hover { background: #fff !important; }
+}
+@media (prefers-reduced-motion: reduce) { .frases__frase { transition: none; } }
+
+/* ── Escritorio (8-dic-2026, min-width 1024px): categorías en fila y banner del Probador grande ──
+   Categorías: sin tarjeta, todas en una fila a todo el ancho del contenedor en partes iguales, círculo de 180px con foto de modelo, nombre 16px.
+   Probador: texto 40% / 5 tarjetas de cuerpo 60% (alto 260px, foto de la modelo en ese cuerpo o silueta 140px). Celular sin cambios. */
+.banner-prob__pastilla, .banner-prob__foto, .banner-prob__silueta { display: none; }
+@media (min-width: 1024px) {
+  .home .categorias-circ { margin: 40px auto 0; padding: 0; background: none; box-shadow: none; border-radius: 0; }
+  .categorias-circ__fila { display: grid; grid-template-columns: repeat(var(--n-cat, 6), minmax(0, 1fr)); gap: 24px; padding: 0; overflow: visible; }
+  .categorias-circ__item { flex: none; }
+  .categorias-circ__circulo { width: min(180px, 100%); }
+  .categorias-circ__nombre { margin-top: 12px; padding: 0; background: none; box-shadow: none; font-size: 16px; font-weight: 600; }
+  .categorias-circ__enlace:hover .categorias-circ__circulo { box-shadow: 0 0 0 3px #54110F; }
+
+  .home .banner-prob { min-height: 420px; margin-top: 48px; padding: 40px 48px; border-radius: 28px; box-sizing: border-box;
+    grid-template-columns: 40% minmax(0, 1fr); column-gap: 40px; }
+  .banner-prob__maniqui { display: none; }
+  .banner-prob__pastilla { display: inline-block; margin-bottom: 16px; padding: 8px 16px; border-radius: var(--r-pastilla); background: #54110F; color: #F7E4D7;
+    font-size: 13px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+  .banner-prob__titulo { font-size: 56px; }
+  .banner-prob__manuscrita { margin: 6px 0 14px; font-size: 34px; }
+  .banner-prob__desc { margin-bottom: 28px; font-size: 18px; line-height: 1.5; }
+  .banner-prob__boton { height: 56px; padding: 0 32px; font-size: 16px; }
+  .banner-prob__cuerpos { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+  .banner-prob__cuerpo { height: 260px; min-height: 0; padding: 0 0 14px; gap: 12px; overflow: hidden; border: 2px solid transparent; border-radius: 20px;
+    background: var(--c-silk-claro); transition: transform var(--t-rapida), border-color var(--t-rapida), box-shadow var(--t-rapida); }
+  .banner-prob__cuerpo:hover { transform: translateY(-6px); border-color: #54110F; box-shadow: var(--sombra-tarjeta); }
+  .banner-prob__mini, .banner-prob__ilustracion { display: none; }
+  .banner-prob__foto { display: block; width: 100%; flex: 1; min-height: 0; padding-top: 12px; box-sizing: border-box; object-fit: contain; object-position: 50% 100%; }
+  .banner-prob__silueta { display: flex; flex: 1; align-items: flex-end; justify-content: center; padding-top: 16px; }
+  .banner-prob__nombre { font-size: 16px; font-weight: 600; padding: 0 8px; }
+}
+@media (min-width: 1024px) and (prefers-reduced-motion: reduce) { .banner-prob__cuerpo { transition: none; } .banner-prob__cuerpo:hover { transform: none; } }
+
+/* ── Escritorio (8-dic-2026, min-width 1024px): portada del Probador Virtual (PortadaProbador.jsx) ──
+   Reemplaza el slider y el banner Probador Virtual. 620px de alto sobre public/showroom/escenario-escritorio.webp; sin ese
+   archivo queda el degradado #F7E4D7→#F3C9C9 con arcos. Columnas 30% texto · 24% modelo apoyada abajo · 46% panel de vidrio (tarjetas 100x190 mín. a 1440px; pasos y botón en una fila). */
+.portada { display: none; }
+@media (min-width: 1024px) {
+  .portada { display: block; position: relative; box-sizing: border-box; height: 620px; padding: 0; overflow: hidden;
+    background:
+      url("/showroom/escenario-escritorio.webp") center / cover no-repeat,
+      radial-gradient(circle at 44% 118%, color-mix(in srgb, #FFF9F9 55%, transparent) 0 330px, transparent 331px),
+      radial-gradient(circle at 44% 118%, transparent 0 380px, color-mix(in srgb, #FFF9F9 60%, transparent) 381px 383px, transparent 384px),
+      radial-gradient(circle at 44% 118%, transparent 0 440px, color-mix(in srgb, #FFF9F9 40%, transparent) 441px 442px, transparent 443px),
+      radial-gradient(circle at 96% -10%, transparent 0 260px, color-mix(in srgb, #FFF9F9 45%, transparent) 261px 262px, transparent 263px),
+      linear-gradient(120deg, #F7E4D7 0%, #F3C9C9 100%); }
+  .portada__contenido { box-sizing: border-box; height: 100%; max-width: var(--home-ancho); margin-inline: auto; padding-inline: var(--home-pad);
+    display: grid; grid-template-columns: 30fr 24fr 46fr; grid-template-rows: minmax(0, 1fr); column-gap: 24px; align-items: center; 
+    padding-bottom: 60px; } /* los 60px de abajo los cubre la barra de categorías: la modelo se apoya sobre ella */
+
+  .portada__texto { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; }
+  .portada__titulo { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: clamp(64px, 6.1vw, 88px); line-height: .98; color: #54110F; }
+  .portada__manuscrita { margin: 14px 0 18px; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; font-family: var(--font-manuscrita); font-size: 44px; line-height: 1.1; color: #54110F; }
+  .portada__corazon { flex: none; }
+  .portada__desc { margin: 0 0 32px; max-width: 19em; font-size: 20px; line-height: 1.5; color: var(--c-wood); }
+  .portada__boton { display: inline-flex; align-items: center; justify-content: center; gap: 12px; height: 60px; padding: 0 34px; border-radius: var(--r-pastilla);
+    background: #54110F; color: #FBF1F1; font-family: var(--font-text); font-size: 18px; font-weight: 600; text-decoration: none; white-space: nowrap;
+    box-shadow: 0 10px 24px color-mix(in srgb, #54110F 28%, transparent); transition: background var(--t-rapida), transform var(--t-rapida); }
+  .portada__boton:hover { background: #3D0B0A; transform: translateY(-2px); }
+
+  .portada__figura { align-self: end; height: 560px; min-width: 0; overflow: hidden; display: flex; align-items: flex-end; justify-content: center; }
+  .portada__modelo { display: block; max-width: 100%; height: 536px; object-fit: contain; object-position: 50% 100%; }
+  .portada__modelo--opaca {
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 12%, #000 88%, transparent 100%), linear-gradient(to bottom, transparent 0, #000 8%, #000 100%);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to right, transparent 0, #000 12%, #000 88%, transparent 100%), linear-gradient(to bottom, transparent 0, #000 8%, #000 100%);
+    mask-composite: intersect; }
+
+  .portada__panel { min-width: 0; box-sizing: border-box; padding: 24px; border-radius: 32px; display: flex; flex-direction: column; align-items: flex-start; gap: 20px;
+    background: color-mix(in srgb, #FFF9F9 52%, transparent); border: 1px solid color-mix(in srgb, #FFFFFF 75%, transparent);
+    -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 18px 48px color-mix(in srgb, #54110F 12%, transparent); }
+  .portada__pastilla { padding: 9px 18px; border-radius: var(--r-pastilla); background: #54110F; color: #FBF1F1; font-size: 14px; font-weight: 600; }
+  .portada__cuerpos { list-style: none; margin: 0; padding: 0; width: 100%; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+  .portada__tarjeta { position: relative; width: 100%; height: 190px; padding: 0 4px 10px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 8px;
+    overflow: hidden; border-radius: 18px; border: 2px solid transparent; background: color-mix(in srgb, #FFF9F9 85%, transparent); color: var(--c-wood);
+    font-family: var(--font-text); cursor: pointer; transition: border-color var(--t-rapida), transform var(--t-rapida), box-shadow var(--t-rapida); }
+  .portada__tarjeta:hover { transform: translateY(-4px); box-shadow: var(--sombra-tarjeta); }
+  .portada__tarjeta--activa { border-color: #54110F; }
+  .portada__check { position: absolute; z-index: 1; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 50%; background: #54110F; color: #FBF1F1;
+    display: flex; align-items: center; justify-content: center; }
+  .portada__tarjeta-foto { display: block; width: 100%; flex: 1; min-height: 0; padding-top: 8px; box-sizing: border-box; object-fit: contain; object-position: 50% 100%; }
+  .portada__tarjeta-silueta { flex: 1; min-height: 0; display: flex; align-items: flex-end; justify-content: center; }
+  .portada__tarjeta-silueta svg { max-height: 100%; width: auto; }
+  .portada__tarjeta-nombre { min-height: 2.5em; display: flex; align-items: center; font-size: 13px; font-weight: 600; line-height: 1.2; text-align: center; }
+
+  .portada__fila { width: 100%; display: flex; align-items: center; gap: 16px; }
+  .portada__pasos { list-style: none; margin: 0; padding: 0; flex: 1; min-width: 0; display: grid; grid-template-columns: 1.25fr 1fr; gap: 10px; }
+  .portada__paso { display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 1.35; color: var(--c-wood); }
+  .portada__paso strong { display: block; font-weight: 600; }
+  .portada__paso a { white-space: nowrap; color: #54110F; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+  .portada__paso-icono { flex: none; width: 36px; height: 36px; border-radius: 50%; background: #FBDDE0; color: #54110F; display: flex; align-items: center; justify-content: center; }
+  .portada__boton--panel { flex: none; height: 52px; padding: 0 20px; font-size: 16px; }
+  .portada__paso-icono svg { width: 18px; height: 18px; }
+}
+@media (min-width: 1024px) and (prefers-reduced-motion: reduce) {
+  .portada__boton, .portada__tarjeta { transition: none; }
+  .portada__boton:hover, .portada__tarjeta:hover { transform: none; }
+}
+
+/* ── Escritorio (8-dic-2026, min-width 1024px): barra de categorías (CategoriasBarra.jsx) y títulos de sección ──
+   Barra de vidrio blanca radio 40px montada 60px sobre la portada; categorías deslizables (arrastre, rueda, touchpad)
+   con degradado en el borde que tiene más y flechas al pasar el mouse. Títulos de Favoritas, Lo más nuevo y Ofertas:
+   centrados, Playfair 48px #54110F con corazón de línea y raya 1px #F39FA9 a cada lado; "Ver" a la derecha, debajo. */
+.titulo-seccion__corazon { display: none; }
+@media (min-width: 1024px) {
+  .home .cat-barra { position: relative; z-index: 3; box-sizing: border-box; width: calc(100% - 2 * var(--home-pad));
+    max-width: calc(var(--home-ancho) - 2 * var(--home-pad)); margin: -60px auto 0; padding: 22px 28px 22px 40px; border-radius: 40px;
+    display: grid; grid-template-columns: 250px minmax(0, 1fr); align-items: center; column-gap: 28px;
+    background: color-mix(in srgb, #FFFFFF 82%, transparent); border: 1px solid color-mix(in srgb, #FFFFFF 90%, transparent);
+    -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: 0 16px 40px color-mix(in srgb, #54110F 10%, transparent); }
+  .cat-barra__titulo { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 32px; line-height: 1.15; color: #54110F; }
+  .cat-barra__corazon { display: inline-flex; vertical-align: -3px; margin-left: 6px; color: #54110F; }
+
+  .cat-barra__visor { position: relative; min-width: 0; }
+  .cat-barra__fila { list-style: none; margin: 0; padding: 0; display: flex; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain;
+    cursor: grab; user-select: none; -webkit-user-select: none; }
+  .cat-barra__fila::-webkit-scrollbar { display: none; }
+  .cat-barra__fila--arrastrando { cursor: grabbing; }
+  .cat-barra__fila--arrastrando .cat-barra__enlace { pointer-events: none; }
+  .cat-barra__visor--antes .cat-barra__fila { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 64px); mask-image: linear-gradient(to right, transparent 0, #000 64px); }
+  .cat-barra__visor--despues .cat-barra__fila { -webkit-mask-image: linear-gradient(to left, transparent 0, #000 64px); mask-image: linear-gradient(to left, transparent 0, #000 64px); }
+  .cat-barra__visor--antes.cat-barra__visor--despues .cat-barra__fila {
+    -webkit-mask-image: linear-gradient(to right, transparent 0, #000 64px, #000 calc(100% - 64px), transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0, #000 64px, #000 calc(100% - 64px), transparent 100%); }
+
+  .cat-barra__item { flex: 1 0 auto; display: flex; justify-content: center; padding: 0 20px; border-left: 1px solid #F39FA9; }
+  .cat-barra__item:first-child { border-left: none; padding-left: 0; }
+  .cat-barra__item:last-child { padding-right: 0; }
+  .cat-barra__enlace { display: flex; flex-direction: column; align-items: center; gap: 10px; text-decoration: none; color: var(--c-wood); }
+  .cat-barra__cuadro { width: 150px; height: 110px; border-radius: 18px; background: #FBDDE0; overflow: hidden; display: flex; align-items: center; justify-content: center;
+    transition: box-shadow var(--t-rapida); }
+  /* multiply: el fondo blanco de las fotos de categoría desaparece sobre el rosado y la prenda queda recortada */
+  .cat-barra__cuadro img { width: 100%; height: 100%; object-fit: contain; padding: 8px; box-sizing: border-box; display: block; pointer-events: none; mix-blend-mode: multiply; }
+  .cat-barra__enlace:hover .cat-barra__cuadro { box-shadow: 0 0 0 2px #54110F; }
+  .cat-barra__nombre { font-size: 16px; font-weight: 600; line-height: 1.2; }
+
+  .cat-barra__flecha { position: absolute; top: 55px; z-index: 1; transform: translateY(-50%); width: 40px; height: 40px; border-radius: 50%; padding: 0 0 3px;
+    border: 1px solid #F39FA9; background: #FFF9F9; color: #54110F; font-size: 26px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; box-shadow: var(--sombra-tarjeta); opacity: 0; pointer-events: none; transition: opacity var(--t-rapida); }
+  .cat-barra__flecha--izq { left: -6px; }
+  .cat-barra__flecha--der { right: -6px; }
+  .cat-barra__visor:hover .cat-barra__flecha, .cat-barra__flecha:focus-visible { opacity: 1; pointer-events: auto; }
+
+  /* Títulos de sección */
+  .home .seccion-home__cabeza, .home .seccion-head { flex-direction: column !important; align-items: stretch !important; gap: 4px; }
+  .home .titulo-seccion, .home .home-titulo { display: flex; align-items: center; gap: 24px; padding-bottom: 0; text-align: center;
+    color: #54110F !important; font-size: 48px !important; line-height: 1.1; }
+  .home .titulo-seccion::before, .home .titulo-seccion::after, .home .home-titulo::before, .home .home-titulo::after {
+    content: ""; flex: 1; height: 1px; background: #F39FA9; position: static; width: auto; transform: none; }
+  .titulo-seccion__corazon { display: inline-flex; margin-left: -12px; color: #54110F; }
+  .home .seccion-home__ver, .home .seccion-head > .btn { align-self: flex-end; min-height: 32px; margin-top: 0 !important; font-size: 15px; }
+}
+@media (min-width: 1024px) and (prefers-reduced-motion: reduce) { .cat-barra__flecha, .cat-barra__cuadro { transition: none; } }

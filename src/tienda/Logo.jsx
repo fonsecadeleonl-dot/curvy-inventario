@@ -1,5 +1,6 @@
 // Logo de texto "CURVY.VUP" en Rich Wood; en el header móvil lleva corazón de línea y firma manuscrita debajo.
-export default function Logo({ conFirma = false, onClick }) {
+// firma: texto del lema (escritorio usa "Moda que abraza tus curvas." con punto).
+export default function Logo({ conFirma = false, firma = "Moda que abraza tus curvas", onClick }) {
   return (
     <a href="#/" onClick={onClick} aria-label="Curvy Vup, ir al inicio" className="tienda-logo">
       <span className="tienda-logo__marca">CURVY.VUP{conFirma && (
@@ -7,7 +8,7 @@ export default function Logo({ conFirma = false, onClick }) {
           <path d="M12 20s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9c0 5.8-8 11-8 11z" fill="none" stroke="var(--c-deep)" strokeWidth="1.6" strokeLinejoin="round" />
         </svg>
       )}</span>
-      {conFirma && <span className="tienda-logo__firma">Moda que abraza tus curvas</span>}
+      {conFirma && <span className="tienda-logo__firma">{firma}</span>}
       <style>{`
         .tienda-logo { display: inline-flex; flex-direction: column; align-items: flex-start; text-decoration: none; color: var(--c-wood); line-height: 1; }
         .tienda-logo__marca { font-family: var(--font-display); font-weight: 600; font-size: 20px; letter-spacing: .08em; color: var(--c-wood); display: inline-flex; align-items: flex-start; gap: 2px; }

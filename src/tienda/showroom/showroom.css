@@ -549,3 +549,9 @@
   .sr--movil .sr-pista__sep { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .sr--movil.sr--fundido { animation: none; } }
+
+/* Escritorio 1024px+ (8-dic-2026): encabezado de 88px + barra superior de 36px. */
+@media (min-width: 1024px) {
+  .sr--escritorio { height: calc(100vh - 124px); height: calc(100dvh - 124px); }
+  .sr--escritorio.sr--elegir { height: auto; min-height: calc(100dvh - 124px); }
+}

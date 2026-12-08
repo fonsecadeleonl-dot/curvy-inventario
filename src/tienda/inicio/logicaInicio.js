@@ -4,6 +4,7 @@
 import { ofertaVigente, porcentajeDescuento } from "../../utils.jsx";
 import { RUTAS, construirHash } from "../lib/rutas.js";
 import { esNueva, fotoDe, msCreacion } from "../lib/prenda.js";
+import { normalizarForma, tieneFotoForma, tieneProbador } from "../../probador.js";
 
 const masNuevasPrimero = (a, b) => msCreacion(b) - msCreacion(a);
 
@@ -62,6 +63,39 @@ const categoriaReal = (prendas, nombre) =>
   prendas.find((p) => p.categoria && claveCategoria(p.categoria) === claveCategoria(nombre))?.categoria || null;
 
 const fotoDeCategoria = (prendas, cat) => fotoDe(prendas.find((p) => p.categoria === cat && fotoDe(p)));
+
+// Plural del nombre de categoría para el menú "Categorías ▾" de escritorio: Vestido → Vestidos, Pantalón → Pantalones,
+// Short → Shorts. Si ya termina en "s" queda igual.
+const PLURAL_ESPECIAL = { short: "Shorts", top: "Tops", jean: "Jeans", body: "Bodies" };
+export function pluralCategoria(nombre = "") {
+  const limpio = String(nombre).trim();
+  if (!limpio) return limpio;
+  const especial = PLURAL_ESPECIAL[limpio.toLowerCase()];
+  if (especial) return especial;
+  if (/s$/i.test(limpio)) return limpio;
+  if (/ón$/i.test(limpio)) return `${limpio.slice(0, -2)}ones`;
+  if (/[aeiouáéó]$/i.test(limpio)) return `${limpio}s`;
+  return `${limpio}es`;
+}
+
+// Escritorio: foto de modelo para el círculo de la categoría (en vez del ícono del admin).
+// Prefiere una prenda con probador (sus fotos son en modelo); si no hay, la primera prenda con foto.
+export const fotoModeloDeCategoria = (prendas, cat) =>
+  fotoDe(prendas.find((p) => p.categoria === cat && fotoDe(p) && tieneProbador(p))) || fotoDeCategoria(prendas, cat);
+
+// Escritorio: prenda cuya foto en ese cuerpo hace de "modelo base" en la tarjeta del Probador Virtual (null si no hay).
+export const prendaBaseDeCuerpo = (prendas, cuerpo) => {
+  const forma = normalizarForma(cuerpo);
+  return (forma && prendas.find((p) => tieneFotoForma(p, forma))) || null;
+};
+
+// Portada de escritorio sin "Foto portada escritorio" en el admin: el Top Lencero Cacao (su foto en cuerpo manzana).
+// Prefiere la que tenga esa foto; null si la prenda no está.
+const sinAcentos = (t) => String(t || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+export const prendaPortadaRespaldo = (prendas = []) => {
+  const candidatas = prendas.filter((p) => /top\s+lencero\s+cacao/.test(sinAcentos(p.nombre || p.descripcion)));
+  return candidatas.find((p) => tieneFotoForma(p, "manzana")) || candidatas[0] || null;
+};
 
 // [{ nombre, cat, imagen }]. Firestore (activas, por orden) si hay; si no, CATEGORIAS_RESPALDO y luego
 // las demás categorías que traigan las prendas. Imagen: la de la categoría o la primera foto de una prenda de ella.

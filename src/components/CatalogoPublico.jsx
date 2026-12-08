@@ -5,7 +5,7 @@ import { EtiquetaIdealPara, SelectorCuerpo, TablaMedidas, BotonesAsesoria } from
 import { tieneProbador } from "../probador.js";
 import { fmt, nombreDe, ofertaVigente, precioEfectivo, diasParaVencer, porcentajeDescuento } from "../utils.jsx";
 import { NUMERO_WA, IG_URL, IG_HANDLE, waLink } from "../tienda/lib/contacto.js";
-import { IconoCasa, IconoPercha } from "../tienda/iconos.jsx";
+import { IconoCasa, IconoPercha, IconoCorazon } from "../tienda/iconos.jsx";
 import { ORDEN_TALLAS, tieneImagen } from "../tienda/lib/prenda.js";
 import { RUTAS, construirHash } from "../tienda/lib/rutas.js";
 import { idCategoria } from "../tienda/catalogo/filtros.js";
@@ -229,9 +229,9 @@ const PASOS_COMPRA = [
 
 export function SeccionComoComprar() {
   return (
-    <section id="como-comprar" style={{ padding: "52px 20px", background: "var(--c-silk-claro)" }}>
-      <div style={{ maxWidth: 1100, margin: "0 auto" }}>
-        <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: "clamp(24px,4vw,32px)", fontWeight: 700, color: "var(--c-wood)", margin: "0 0 32px", textAlign: "center" }}>Cómo comprar</h2>
+    <section id="como-comprar" className="home-banda" style={{ padding: "52px 20px", background: "var(--c-silk-claro)" }}>
+      <div className="home-ancho" style={{ maxWidth: 1100, margin: "0 auto" }}>
+        <h2 className="home-titulo" style={{ fontFamily: "'Playfair Display', serif", fontSize: "clamp(24px,4vw,32px)", fontWeight: 700, color: "var(--c-wood)", margin: "0 0 32px", textAlign: "center" }}>Cómo comprar</h2>
         <ol className="como-comprar-grid">
           {PASOS_COMPRA.map((paso, idx) => (
             <li key={paso.texto} style={{ display: "flex", alignItems: "center", gap: 16, background: "#fff", borderRadius: 16, padding: "20px", border: "1px solid var(--c-cashmere-suave)", boxShadow: "0 2px 12px rgba(200,21,106,0.06)", minWidth: 0 }}>
@@ -251,8 +251,8 @@ export function SeccionComoComprar() {
 /* ── SECCIÓN CTA MEDIO ──────────────────────────────── */
 export function SeccionCTA({ onVerCatalogo }) {
   return (
-    <section style={{ background: "var(--c-deep)", padding: "52px 20px" }}>
-      <div style={{ maxWidth: 900, margin: "0 auto", display: "flex", flexWrap: "wrap", gap: 40, alignItems: "center", justifyContent: "center" }}>
+    <section className="home-banda" style={{ background: "var(--c-deep)", padding: "52px 20px" }}>
+      <div className="home-ancho" style={{ maxWidth: 900, margin: "0 auto", display: "flex", flexWrap: "wrap", gap: 40, alignItems: "center", justifyContent: "center" }}>
         <div style={{ color: "#fff", flex: "1 1 240px" }}>
           <p style={{ fontSize: 16, margin: "0 0 12px", fontWeight: 500 }}>Moda que abraza tus curvas</p>
           <p style={{ fontSize: 16, margin: "0 0 12px", fontWeight: 500 }}>Tallas S a 4XL</p>
@@ -273,9 +273,9 @@ export function SeccionCTA({ onVerCatalogo }) {
 /* ── SECCIÓN INSTAGRAM ──────────────────────────────── */
 export function SeccionInstagram({ fotos }) {
   return (
-    <section style={{ background: "var(--c-silk-claro)", padding: "52px 20px", textAlign: "center" }}>
-      <div style={{ maxWidth: 900, margin: "0 auto" }}>
-        <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: "clamp(20px,4vw,30px)", fontWeight: 700, color: "var(--c-wood)", margin: "0 0 8px" }}>Síguenos en Instagram</h2>
+    <section className="home-banda" style={{ background: "var(--c-silk-claro)", padding: "52px 20px", textAlign: "center" }}>
+      <div className="home-ancho" style={{ maxWidth: 900, margin: "0 auto" }}>
+        <h2 className="home-titulo" style={{ fontFamily: "'Playfair Display', serif", fontSize: "clamp(20px,4vw,30px)", fontWeight: 700, color: "var(--c-wood)", margin: "0 0 8px" }}>Síguenos en Instagram</h2>
         <a href={IG_URL} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 7, color: "var(--c-deep)", fontWeight: 700, fontSize: 16, textDecoration: "none", marginBottom: 32 }}>
           <InstagramIcon size={18} /> {IG_HANDLE}
         </a>
@@ -298,8 +298,8 @@ export function SeccionInstagram({ fotos }) {
 /* ── FOOTER ──────────────────────────────────────────── */
 export function Footer() {
   return (
-    <footer id="cambios" style={{ background: "var(--c-wood)", color: "#fff", padding: "52px 20px 0" }}>
-      <div style={{ maxWidth: 1100, margin: "0 auto" }}>
+    <footer id="cambios" className="home-banda" style={{ background: "var(--c-wood)", color: "#fff", padding: "52px 20px 0" }}>
+      <div className="home-ancho" style={{ maxWidth: 1100, margin: "0 auto" }}>
         <div className="footer-grid">
           <div>
             <p style={{ fontFamily: "'Playfair Display', serif", fontSize: 26, fontWeight: 800, color: "var(--c-deep)", margin: "0 0 18px" }}>Curvy Vup</p>
@@ -324,8 +324,8 @@ export function Footer() {
           <div>
             <p style={{ fontWeight: 700, fontSize: 13, color: "var(--c-deep)", margin: "0 0 16px", textTransform: "uppercase", letterSpacing: 1 }}>Síguenos en</p>
             <div style={{ display: "flex", gap: 12, marginBottom: 20 }}>
-              <a href={IG_URL} target="_blank" rel="noopener noreferrer" aria-label="Instagram" style={{ width: 44, height: 44, borderRadius: "50%", background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.12)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--c-deep)", textDecoration: "none" }}><InstagramIcon size={18} /></a>
-              <a href={waLink("")} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" style={{ width: 44, height: 44, borderRadius: "50%", background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.12)", display: "flex", alignItems: "center", justifyContent: "center", color: "#25D366", textDecoration: "none" }}><WhatsappIcon size={18} /></a>
+              <a href={IG_URL} target="_blank" rel="noopener noreferrer" aria-label="Instagram" className="footer-red" style={{ width: 44, height: 44, borderRadius: "50%", background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.12)", display: "flex", alignItems: "center", justifyContent: "center", color: "var(--c-deep)", textDecoration: "none" }}><InstagramIcon size={18} /></a>
+              <a href={waLink("")} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp" className="footer-red" style={{ width: 44, height: 44, borderRadius: "50%", background: "rgba(255,255,255,0.07)", border: "1px solid rgba(255,255,255,0.12)", display: "flex", alignItems: "center", justifyContent: "center", color: "#25D366", textDecoration: "none" }}><WhatsappIcon size={18} /></a>
             </div>
             <p style={{ fontSize: 14, color: "var(--c-wood-suave)", margin: 0 }}>Hecho para mujeres reales</p>
           </div>
@@ -448,19 +448,26 @@ function BannerOfertas({ banner }) {
     : <div className="of-banner">{contenido}</div>;
 }
 
-export function SeccionGridEditorial({ titulo, prendas, banner, bg = "var(--c-silk-claro)", onCardClick, onVerTodas, verTodasTexto = "Ver todas →", mostrarNombre = false, mostrarContador = true }) {
+// renderTarjetaEscritorio (opcional): desde 1024px reemplaza la grilla editorial por otra con esa tarjeta;
+// en celular y tablet sigue la grilla editorial de siempre (las clases las define src/tienda/inicio/inicio.css).
+export function SeccionGridEditorial({ titulo, prendas, banner, bg = "var(--c-silk-claro)", onCardClick, onVerTodas, verTodasTexto = "Ver todas →", mostrarNombre = false, mostrarContador = true, renderTarjetaEscritorio = null }) {
   if (!prendas.length) return null;
   const hayBanner = !!banner?.imagenBanner;
   return (
     <section style={{ padding: "0 0 28px", background: bg }}>
       <BannerOfertas banner={banner} />
       <div className="of-gutter seccion-head" style={{ paddingTop: hayBanner ? 28 : 40, paddingBottom: 20, display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
-        <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: "clamp(20px,4vw,28px)", fontWeight: 700, color: "var(--c-wood)", margin: 0 }}>{titulo}</h2>
+        <h2 className="home-titulo" style={{ fontFamily: "'Playfair Display', serif", fontSize: "clamp(20px,4vw,28px)", fontWeight: 700, color: "var(--c-wood)", margin: 0 }}>{titulo}{renderTarjetaEscritorio && <span className="titulo-seccion__corazon"><IconoCorazon size={34} /></span>}</h2>
         {onVerTodas && <button onClick={onVerTodas} className="btn btn--texto" style={{ flexShrink: 0, marginTop: 4 }}>{verTodasTexto}</button>}
       </div>
-      <div className="grilla of-gutter">
+      <div className={renderTarjetaEscritorio ? "grilla of-gutter grilla--solo-movil" : "grilla of-gutter"}>
         {prendas.map((p) => <TarjetaEditorial key={p.id} p={p} onClick={() => onCardClick(p)} mostrarNombre={mostrarNombre} mostrarContador={mostrarContador} />)}
       </div>
+      {renderTarjetaEscritorio && (
+        <div className="grilla-escritorio of-gutter">
+          {prendas.map((p) => <div key={p.id} className="grilla-escritorio__item">{renderTarjetaEscritorio(p)}</div>)}
+        </div>
+      )}
     </section>
   );
 }

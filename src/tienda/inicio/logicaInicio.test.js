@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import {
   etiquetaTarjeta, ventasDe, elegirFavoritas, elegirNovedades,
-  claveCategoria, categoriasCirculos, CATEGORIAS_RESPALDO, sinEmojis, slidesDelSlider, slidesRespaldo, HERO_TALLAS,
+  claveCategoria, categoriasCirculos, pluralCategoria, CATEGORIAS_RESPALDO, sinEmojis, slidesDelSlider, slidesRespaldo, HERO_TALLAS,
+  prendaPortadaRespaldo,
 } from "./logicaInicio.js";
 
 const HOY = new Date("2026-12-04T12:00:00");
@@ -173,5 +174,24 @@ describe("slidesDelSlider", () => {
   it("slide nuevo del admin: campos de la spec; sin botón ni enlace → 'Comprar ahora →' al catálogo", () => {
     const [s] = slidesDelSlider([{ manuscrita: "Tallas", titular: "S - 4XL", imagen: "d.jpg", accion: "scroll" }], []);
     expect(s).toMatchObject({ id: "slide-0", manuscrita: "Tallas", titular: "S - 4XL", boton: "Comprar ahora →", enlace: "#/catalogo", externo: false, imagenMovil: "d.jpg" });
+  });
+});
+
+describe("pluralCategoria", () => {
+  it("pone en plural los nombres del menú de categorías", () => {
+    expect(["Vestido", "Blusa", "Pantalón", "Conjunto", "Short", "Jeans", "Falda", "Body"].map(pluralCategoria))
+      .toEqual(["Vestidos", "Blusas", "Pantalones", "Conjuntos", "Shorts", "Jeans", "Faldas", "Bodies"]);
+  });
+});
+
+describe("prendaPortadaRespaldo", () => {
+  it("encuentra el Top Lencero Cacao sin importar mayúsculas y prefiere la que tiene foto en manzana", () => {
+    const sinFoto = prenda("a", { nombre: "TOP LENCERO CACAO" });
+    const conFoto = prenda("b", { nombre: "Top lencero cacao", formasConFoto: ["manzana"] });
+    expect(prendaPortadaRespaldo([prenda("x", { nombre: "Blusa" }), sinFoto, conFoto])?.id).toBe("b");
+    expect(prendaPortadaRespaldo([sinFoto])?.id).toBe("a");
+  });
+  it("null si no está", () => {
+    expect(prendaPortadaRespaldo([prenda("x", { nombre: "Top Lencero Negro" })])).toBeNull();
   });
 });

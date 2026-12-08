@@ -125,6 +125,7 @@ const CSS_CATALOGO = `
   /* Controles fijos bajo el header (64px celular, 72px escritorio). */
   .catalogo-controles { position: sticky; top: 64px; z-index: 500; background: var(--c-silk); padding: 6px 0; box-shadow: 0 6px 12px -10px rgba(48,22,15,.25); }
   @media (min-width: 769px) { .catalogo-controles { top: 72px; } }
+  @media (min-width: 1024px) { .catalogo-controles { top: 88px; } }
   .fila-chips { display: flex; gap: 8px; overflow-x: auto; padding: 4px 12px; scrollbar-width: none; }
   .fila-chips::-webkit-scrollbar { display: none; }
   @media (min-width: 769px) { .fila-chips { justify-content: center; flex-wrap: wrap; } }

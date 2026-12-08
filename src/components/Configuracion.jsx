@@ -962,6 +962,116 @@ function OfertasTab() {
   );
 }
 
+// ── compresor que conserva la transparencia, para la foto de la modelo sin fondo de la portada ──
+// WebP (o PNG si el navegador no exporta WebP; JPEG perdería el fondo transparente), alto máximo 1400px.
+function comprimirImagenTransparente(file) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, 1400 / img.height);
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        if (!SOPORTA_WEBP) { resolve(canvas.toDataURL("image/png")); return; }
+        let calidad = 0.9;
+        let resultado = canvas.toDataURL("image/webp", calidad);
+        while (resultado.length > 900 * 1024 * 1.37 && calidad > 0.6) {
+          calidad -= 0.05;
+          resultado = canvas.toDataURL("image/webp", calidad);
+        }
+        resolve(resultado);
+      };
+      img.src = e.target.result;
+    };
+  });
+}
+
+// ── Portada de escritorio (home 1024px+): "Foto portada escritorio", modelo sin fondo apoyada abajo ──
+// Se guarda en config/portada.fotoEscritorio. Sin foto, la tienda usa la del Top Lencero Cacao en cuerpo manzana.
+function PortadaTab() {
+  const [foto, setFoto] = useState("");
+  const [cargando, setCargando] = useState(true);
+  const [subiendo, setSubiendo] = useState(false);
+  const [guardando, setGuardando] = useState(false);
+  const [msgOk, setMsgOk] = useState("");
+  const [msgError, setMsgError] = useState("");
+  const inputRef = useRef();
+
+  const notificar = (msg, error = false) => {
+    if (error) { setMsgError(msg); setTimeout(() => setMsgError(""), 4000); }
+    else { setMsgOk(msg); setTimeout(() => setMsgOk(""), 3500); }
+  };
+
+  useEffect(() => {
+    getDoc(doc(db, "config", "portada"))
+      .then((snap) => { if (snap.exists()) setFoto(snap.data().fotoEscritorio || ""); })
+      .catch((e) => console.error("Error cargando config/portada:", e))
+      .finally(() => setCargando(false));
+  }, []);
+
+  const onArchivo = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    setSubiendo(true);
+    try { setFoto(await comprimirImagenTransparente(file)); }
+    finally { setSubiendo(false); }
+  };
+
+  const guardar = async () => {
+    if (!auth.currentUser) { notificar("❌ Sin sesión activa. Recarga la página e inicia sesión.", true); return; }
+    setGuardando(true);
+    try {
+      await setDoc(doc(db, "config", "portada"), { fotoEscritorio: foto, actualizadoEn: serverTimestamp(), actualizadoPor: auth.currentUser.uid }, { merge: true });
+      notificar(foto ? "✅ ¡Foto de portada publicada!" : "✅ Foto quitada: la portada usa la foto de respaldo.");
+    } catch (e) {
+      console.error("Error al guardar config/portada:", e.code, e.message);
+      notificar(e.code === "permission-denied" ? "❌ Sin permisos. Actualiza las reglas de Firestore." : `❌ Error: ${e.message}`, true);
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  const botonSubir = { padding: "10px 18px", borderRadius: 12, background: "#FDF0F6", border: "1.5px dashed #C2185B", color: "#8B1A4D", fontWeight: 700, fontSize: 13, cursor: "pointer", display: "flex", alignItems: "center", gap: 8 };
+  const botonQuitar = { padding: "10px 14px", borderRadius: 12, background: "#FFEBEE", border: "none", color: "#C62828", fontWeight: 700, fontSize: 12, cursor: "pointer" };
+  const labelEstilo = { fontSize: 12, fontWeight: 700, color: "#7B4F6A", display: "block", marginBottom: 4, textTransform: "uppercase", letterSpacing: 0.8 };
+
+  if (cargando) return <div style={{ textAlign: "center", padding: 60, color: "#9E7A8E" }}>Cargando...</div>;
+
+  return (
+    <div style={{ paddingBottom: 80 }}>
+      <div style={{ marginBottom: 20 }}>
+        <h2 style={{ fontFamily: "'Playfair Display', serif", fontSize: 22, color: "#1C0F17", margin: 0 }}>🪞 Portada escritorio</h2>
+        <p style={{ fontSize: 13, color: "#9E7A8E", marginTop: 4 }}>Portada del Probador Virtual en el home de computador. Mientras no subas foto, se usa la del Top Lencero Cacao en cuerpo manzana.</p>
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+        <div>
+          <label style={labelEstilo}>📷 Foto portada escritorio</label>
+          <p style={{ fontSize: 11, color: "#9E7A8E", margin: "0 0 10px" }}>Modelo de cuerpo entero sin fondo (PNG o WebP transparente), vertical, ej. 900×1400px</p>
+          <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
+            <button onClick={() => inputRef.current?.click()} disabled={subiendo} style={botonSubir}>
+              <Icon name="image" size={15} /> {subiendo ? "Procesando..." : foto ? "Cambiar foto" : "Subir foto"}
+            </button>
+            {foto && <button onClick={() => setFoto("")} style={botonQuitar}>Quitar foto</button>}
+          </div>
+          <input ref={inputRef} type="file" accept="image/png,image/webp,image/*" onChange={onArchivo} style={{ display: "none" }} />
+          {foto && <img src={foto} alt="" style={{ height: 260, marginTop: 12, borderRadius: 12, background: "repeating-conic-gradient(#eee 0 25%, #fff 0 50%) 0 0 / 16px 16px" }} />}
+        </div>
+        <button onClick={guardar} disabled={guardando || subiendo}
+          style={{ padding: 14, borderRadius: 14, background: guardando ? "#ccc" : "linear-gradient(135deg, #8B1A4D, #C2185B)", color: "#fff", border: "none", fontSize: 15, fontWeight: 700, cursor: guardando ? "not-allowed" : "pointer" }}>
+          {guardando ? "⏳ Guardando..." : "🚀 Guardar y publicar"}
+        </button>
+      </div>
+      <Toast msg={msgOk} />
+      <Toast msg={msgError} error />
+    </div>
+  );
+}
+
 export default function Configuracion() {
   const [tab, setTab] = useState("banner");
   const botonEstilo = (activo) => ({
@@ -981,6 +1091,7 @@ export default function Configuracion() {
       <div style={{ display: "flex", gap: 8, marginBottom: 28, background: "#F5F5F5", padding: 4, borderRadius: 14, flexWrap: "wrap" }}>
         <button onClick={() => setTab("banner")} style={botonEstilo(tab === "banner")}>🖼️ Banner</button>
         <button onClick={() => setTab("ofertas")} style={botonEstilo(tab === "ofertas")}>🔥 Ofertas</button>
+        <button onClick={() => setTab("portada")} style={botonEstilo(tab === "portada")}>🪞 Portada</button>
         <button onClick={() => setTab("categorias")} style={botonEstilo(tab === "categorias")}>🎨 Categorías</button>
         <button onClick={() => setTab("almacenamiento")} style={botonEstilo(tab === "almacenamiento")}>📊 Almacenamiento</button>
         <button onClick={() => setTab("migracion")} style={botonEstilo(tab === "migracion")}>🧵 Migración tallas</button>
@@ -988,6 +1099,7 @@ export default function Configuracion() {
 
       {tab === "banner" && <BannerTab />}
       {tab === "ofertas" && <OfertasTab />}
+      {tab === "portada" && <PortadaTab />}
       {tab === "categorias" && <CategoriasTab />}
       {tab === "almacenamiento" && <AlmacenamientoTab />}
       {tab === "migracion" && <MigracionTallasTab />}

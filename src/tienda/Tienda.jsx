@@ -19,6 +19,7 @@ import PaginaProducto from "./paginas/PaginaProducto.jsx";
 import PaginaShowroom from "./paginas/PaginaShowroom.jsx";
 import PaginaGuiaTallas from "./paginas/PaginaGuiaTallas.jsx";
 import PaginaCarrito from "./paginas/PaginaCarrito.jsx";
+import { categoriasCirculos } from "./inicio/logicaInicio.js";
 
 const PAGINAS = {
   [RUTAS.home]: PaginaInicio,
@@ -56,6 +57,7 @@ function useDatosTienda() {
   const [categoriasFS, setCategoriasFS] = useState([]);
   const [heroSlides, setHeroSlides] = useState([]);
   const [configOfertas, setConfigOfertas] = useState(null);
+  const [portada, setPortada] = useState(null);
 
   useEffect(() => {
     getDocs(collection(db, "categorias")).then((snap) => {
@@ -68,6 +70,13 @@ function useDatosTienda() {
     getDoc(doc(db, "config", "ofertas")).then((snap) => {
       if (snap.exists()) setConfigOfertas(snap.data());
     }).catch((error) => console.error("No se pudo leer config/ofertas:", error));
+  }, []);
+
+  // Portada de escritorio: foto de la modelo sin fondo (admin → Configuración → Portada). Sin doc, la portada usa su respaldo.
+  useEffect(() => {
+    getDoc(doc(db, "config", "portada")).then((snap) => {
+      if (snap.exists()) setPortada(snap.data());
+    }).catch((error) => console.error("No se pudo leer config/portada:", error));
   }, []);
 
   useEffect(() => {
@@ -84,7 +93,7 @@ function useDatosTienda() {
   }, []);
 
   const prendas = useMemo(() => prendasTodas.filter(conStock), [prendasTodas]);
-  return { prendas, prendasTodas, cargando, contenido: { categoriasFS, heroSlides, configOfertas } };
+  return { prendas, prendasTodas, cargando, contenido: { categoriasFS, heroSlides, configOfertas, portada } };
 }
 
 function TiendaContenido() {
@@ -132,6 +141,8 @@ function TiendaContenido() {
   const abrirBuscador = () => setBuscadorAbierto(true);
   const irAFavoritas = () => navegar(construirHash(RUTAS.catalogo, {}, { lista: "favoritas" }));
 
+  const categoriasMenu = useMemo(() => categoriasCirculos(contenido.categoriasFS, prendas), [contenido.categoriasFS, prendas]);
+
   const Pagina = PAGINAS[ruta.nombre] || PaginaInicio;
   // Mientras cargan las prendas: header, menús y WhatsApp ya visibles; el reloj solo ocupa el área de la página.
   // El probador en celular es una capa a pantalla completa con su propia barra: sin header móvil ni menú inferior.
@@ -147,7 +158,7 @@ function TiendaContenido() {
         <>
           {!enShowroom && <HeaderMovil transparente={sobreSlider} onAbrirMenu={() => setMenuAbierto(true)} onBuscar={abrirBuscador}
             onInicio={() => navegar(construirHash(RUTAS.home))} />}
-          <HeaderEscritorio ruta={ruta} navegar={navegar} onBuscar={abrirBuscador} onFavoritas={irAFavoritas} />
+          <HeaderEscritorio ruta={ruta} navegar={navegar} onBuscar={abrirBuscador} onFavoritas={irAFavoritas} categorias={categoriasMenu} />
         </>
       )}
 
