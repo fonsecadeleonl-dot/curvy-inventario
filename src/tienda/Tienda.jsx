@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { db } from "../firebase";
 import { collection, getDocs, doc, getDoc } from "firebase/firestore";
 import { LoaderReloj, EstilosTienda, BuscadorPrendas } from "../components/CatalogoPublico.jsx";
@@ -16,10 +16,12 @@ import PaginaInicio from "./paginas/PaginaInicio.jsx";
 import PaginaNovedades from "./paginas/PaginaNovedades.jsx";
 import PaginaCatalogo from "./paginas/PaginaCatalogo.jsx";
 import PaginaProducto from "./paginas/PaginaProducto.jsx";
-import PaginaShowroom from "./paginas/PaginaShowroom.jsx";
 import PaginaGuiaTallas from "./paginas/PaginaGuiaTallas.jsx";
 import PaginaCarrito from "./paginas/PaginaCarrito.jsx";
 import { categoriasCirculos } from "./inicio/logicaInicio.js";
+
+// El probador (showroom) es la página más pesada: se descarga solo al entrar a ella.
+const PaginaShowroom = lazy(() => import("./paginas/PaginaShowroom.jsx"));
 
 const PAGINAS = {
   [RUTAS.home]: PaginaInicio,
@@ -165,7 +167,9 @@ function TiendaContenido() {
       <main className={`tienda-main${conHeader && !sobreSlider ? " tienda-main--bajo-header" : ""}`}>
         {cargando
           ? <LoaderReloj />
-          : <Pagina prendas={prendas} prendasTodas={prendasTodas} ruta={ruta} navegar={navegar} contenido={contenido} />}
+          : <Suspense fallback={<LoaderReloj />}>
+              <Pagina prendas={prendas} prendasTodas={prendasTodas} ruta={ruta} navegar={navegar} contenido={contenido} />
+            </Suspense>}
       </main>
 
       {!enShowroom && <MenuInferior ruta={ruta} navegar={navegar} />}

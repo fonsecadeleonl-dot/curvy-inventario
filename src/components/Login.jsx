@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { signInWithEmailAndPassword } from 'firebase/auth';
-import { auth } from '../firebase'; // Importamos la conexión que creaste
+import { auth } from '../firebaseAuth'; // Importamos la conexión que creaste
 import { useNavigate } from 'react-router-dom';
 
 function Login() {

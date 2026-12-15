@@ -3,8 +3,6 @@ import { db } from "../firebase";
 import { collection, addDoc, doc, updateDoc, deleteDoc } from "firebase/firestore";
 import { fmt, fmtNum, parseNum, Icon, Badge, fmtFecha, nombreDe, ofertaVigente, precioEfectivo } from "../utils.jsx";
 import FacturaPDF from "./FacturaPDF.jsx";
-import html2canvas from "html2canvas";
-import jsPDF from "jspdf";
 
 export default function Ventas({ prendas, setPrendas, ventas, setVentas, facturas, setFacturas }) {
   const [mostrarForm, setMostrarForm]           = useState(false);
@@ -177,7 +175,12 @@ export default function Ventas({ prendas, setPrendas, ventas, setVentas, factura
     if (!el || !ultimaVentaPdf) return;
     setGenerandoPDF(true);
     try {
-      await document.fonts.ready;
+      // Librerías pesadas: solo se descargan cuando se genera una factura.
+      const [{ default: html2canvas }, { default: jsPDF }] = await Promise.all([
+        import("html2canvas"),
+        import("jspdf"),
+        document.fonts.ready,
+      ]);
       await new Promise(r => setTimeout(r, 200));
       const canvas  = await html2canvas(el, { scale: 2, useCORS: true, backgroundColor: "#ffffff", logging: false });
       const imgData = canvas.toDataURL("image/png");
