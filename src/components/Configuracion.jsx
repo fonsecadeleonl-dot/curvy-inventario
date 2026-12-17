@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { db, auth } from "../firebase";
 import { collection, addDoc, doc, updateDoc, deleteDoc, getDoc, setDoc, getDocs, query, orderBy, serverTimestamp } from "firebase/firestore";
-import { Icon, comprimirImagen, nombreDe, SOPORTA_WEBP } from "../utils.jsx";
+import { Icon, comprimirImagen, nombreDe, SOPORTA_WEBP, ajustarBannerAlLimite, pesoDocumento } from "../utils.jsx";
 
 // ── compresor ancho, para banners (más resolución que las miniaturas normales) ──
 // Resolución fija en 1920px para que se vea nítida en pantallas grandes; si el
@@ -878,11 +878,13 @@ function OfertasTab() {
 
   const set = (campo, valor) => setConfig((c) => ({ ...c, [campo]: valor }));
 
+  // La de celular usa el compresor angosto (900px): antes usaba el ancho y entre las dos pasaban 1 MiB.
   const onArchivo = async (e, campo, setSubiendo) => {
     const file = e.target.files?.[0];
+    e.target.value = "";
     if (!file) return;
     setSubiendo(true);
-    try { set(campo, await comprimirImagenAncha(file)); }
+    try { set(campo, await (campo === "imagenBannerMovil" ? comprimirImagenMobile(file) : comprimirImagenAncha(file))); }
     finally { setSubiendo(false); }
   };
 
@@ -892,7 +894,13 @@ function OfertasTab() {
     if (!config.altBanner?.trim()) { notificar("❌ El texto alternativo es obligatorio (accesibilidad).", true); return; }
     setGuardando(true);
     try {
-      await setDoc(doc(db, "config", "ofertas"), { ...config, actualizadoEn: serverTimestamp(), actualizadoPor: auth.currentUser.uid }, { merge: true });
+      // Las dos imágenes van en el mismo documento (máx. 1 MiB): si no caben, se recomprimen solas.
+      const { imagenBanner, imagenBannerMovil, ...resto } = config;
+      const ajuste = await ajustarBannerAlLimite(imagenBanner, imagenBannerMovil, pesoDocumento(resto) + 300);
+      if (!ajuste.cabe) { notificar("❌ Las imágenes pesan demasiado aun comprimidas. Prueba con fotos más livianas.", true); return; }
+      const datos = { ...config, imagenBanner: ajuste.desktop, imagenBannerMovil: ajuste.movil };
+      setConfig(datos);
+      await setDoc(doc(db, "config", "ofertas"), { ...datos, actualizadoEn: serverTimestamp(), actualizadoPor: auth.currentUser.uid }, { merge: true });
       notificar("✅ ¡Banner de ofertas publicado!");
     } catch (e) {
       console.error("Error al guardar config/ofertas:", e.code, e.message);
