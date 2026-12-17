@@ -922,8 +922,8 @@ function OfertasTab() {
 
       <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
         <div>
-          <label style={labelEstilo}>📷 Imagen desktop</label>
-          <p style={{ fontSize: 11, color: "#9E7A8E", margin: "0 0 10px" }}>Banner ancho, ej. 1920×550px</p>
+          <label style={labelEstilo}>💻 Imagen para computador</label>
+          <p style={{ fontSize: 11, color: "#9E7A8E", margin: "0 0 10px" }}>Horizontal (ancha), ej. 1920×550px. Se ve en computador y tablet.</p>
           <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
             <button onClick={() => inputDesktopRef.current?.click()} disabled={subiendoDesktop} style={botonSubir}>
               <Icon name="image" size={15} /> {subiendoDesktop ? "Procesando..." : config.imagenBanner ? "Cambiar imagen" : "Subir imagen"}
@@ -935,8 +935,8 @@ function OfertasTab() {
         </div>
 
         <div>
-          <label style={labelEstilo}>📱 Imagen móvil (opcional)</label>
-          <p style={{ fontSize: 11, color: "#9E7A8E", margin: "0 0 10px" }}>Si no la subes, se usa la de desktop</p>
+          <label style={labelEstilo}>📱 Imagen para celular (opcional)</label>
+          <p style={{ fontSize: 11, color: "#9E7A8E", margin: "0 0 10px" }}>Vertical, ej. 1080×1350px (4:5). Se ve solo en celular. Si no la subes, el celular muestra la de computador recortada por los lados.</p>
           <div style={{ display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
             <button onClick={() => inputMovilRef.current?.click()} disabled={subiendoMovil} style={botonSubir}>
               <Icon name="image" size={15} /> {subiendoMovil ? "Procesando..." : config.imagenBannerMovil ? "Cambiar imagen" : "Subir imagen"}
@@ -944,7 +944,7 @@ function OfertasTab() {
             {config.imagenBannerMovil && <button onClick={() => set("imagenBannerMovil", "")} style={botonQuitar}>Quitar imagen</button>}
           </div>
           <input ref={inputMovilRef} type="file" accept="image/*" onChange={(e) => onArchivo(e, "imagenBannerMovil", setSubiendoMovil)} style={{ display: "none" }} />
-          {config.imagenBannerMovil && <img src={config.imagenBannerMovil} alt="" style={{ width: 200, maxHeight: 200, objectFit: "cover", borderRadius: 12, marginTop: 12 }} />}
+          {config.imagenBannerMovil && <img src={config.imagenBannerMovil} alt="" style={{ width: 160, aspectRatio: "4 / 5", objectFit: "cover", borderRadius: 12, marginTop: 12, display: "block" }} />}
         </div>
 
         <CampoTexto label="♿ Texto alternativo (obligatorio)" valor={config.altBanner} onChange={(v) => set("altBanner", v)} placeholder="ej: Ofertas de la semana hasta 40% off" />
