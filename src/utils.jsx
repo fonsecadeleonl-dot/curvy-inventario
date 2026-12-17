@@ -134,6 +134,50 @@ export const comprimirImagen = async (file, maxAncho = 900, limiteKB = 200) => {
   return resultado;
 };
 
+// Peso (en bytes) que ocuparía un objeto guardado en Firestore, aproximado por su JSON.
+export const pesoDocumento = (obj) => new Blob([JSON.stringify(obj)]).size;
+
+// Vuelve a comprimir una foto que ya está en base64 (data URL) a un tamaño menor.
+const recomprimirDataURL = (dataUrl, maxAncho, limiteKB) => new Promise((resolve) => {
+  const img = new Image();
+  img.onerror = () => resolve(dataUrl); // si no se puede abrir, se deja como estaba
+  img.onload = () => {
+    let ancho = img.naturalWidth || img.width, alto = img.naturalHeight || img.height;
+    if (ancho > maxAncho) { alto = Math.round((alto * maxAncho) / ancho); ancho = maxAncho; }
+    const canvas = document.createElement("canvas");
+    canvas.width = ancho; canvas.height = alto;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#FFFFFF";
+    ctx.fillRect(0, 0, ancho, alto);
+    ctx.drawImage(img, 0, 0, ancho, alto);
+    const formato = SOPORTA_WEBP ? "image/webp" : "image/jpeg";
+    let calidad = 0.78;
+    let resultado = canvas.toDataURL(formato, calidad);
+    while (resultado.length > limiteKB * 1024 * 1.37 && calidad > 0.4) {
+      calidad -= 0.08;
+      resultado = canvas.toDataURL(formato, calidad);
+    }
+    resolve(resultado.length < dataUrl.length ? resultado : dataUrl);
+  };
+  img.src = dataUrl;
+});
+
+// Firestore no acepta documentos de más de 1 MiB y las fotos van en base64 dentro
+// de la prenda. Si "pesoSinFotos" + las fotos no caben en "limiteBytes", se vuelven
+// a comprimir todas en pasos cada vez más pequeños hasta que quepan.
+// Devuelve { imagenes, cabe }.
+export const ajustarFotosAlLimite = async (imagenes, pesoSinFotos, limiteBytes = 950 * 1024) => {
+  const total = (lista) => pesoSinFotos + lista.reduce((s, x) => s + x.length + 4, 0);
+  if (total(imagenes) <= limiteBytes) return { imagenes, cabe: true };
+  const pasos = [[800, 150], [700, 110], [600, 80], [520, 60]];
+  let actuales = imagenes;
+  for (const [ancho, kb] of pasos) {
+    actuales = await Promise.all(actuales.map(img => (img.startsWith("data:image/") ? recomprimirDataURL(img, ancho, kb) : img)));
+    if (total(actuales) <= limiteBytes) return { imagenes: actuales, cabe: true };
+  }
+  return { imagenes: actuales, cabe: false };
+};
+
 // ── COMPONENTES BASE Y CARGADOR ──
 export const LoaderInteractivo = () => {
   const [msg, setMsg] = useState("");

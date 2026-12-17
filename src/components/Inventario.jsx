@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from "react";
 import { db } from "../firebase";
 import { collection, addDoc, doc, updateDoc, deleteDoc } from "firebase/firestore";
-import { fmt, fmtNum, parseNum, comprimirImagen, moverElemento, Icon, fmtFecha, nombreDe, ofertaVigente, precioEfectivo } from "../utils.jsx";
+import { fmt, fmtNum, parseNum, comprimirImagen, moverElemento, ajustarFotosAlLimite, pesoDocumento, Icon, fmtFecha, nombreDe, ofertaVigente, precioEfectivo } from "../utils.jsx";
 import { crearXlsx, descargarBlob } from "../excelXlsx.js";
 import ImportarFactura from "./ImportarFactura.jsx";
 import ColaBorradores from "./ColaBorradores.jsx";
@@ -211,6 +211,27 @@ export default function Inventario({ prendas, setPrendas, filtroInicial }) {
     return `${prefijo}-${String(maxNum + 1).padStart(3, "0")}`;
   };
 
+  // Firestore no acepta documentos de más de 1 MiB (las fotos van en base64 dentro de
+  // la prenda). Si no caben, se recomprimen solas; solo se avisa si ni así caben.
+  const ajustarPeso = async (datos, prendaActual = {}) => {
+    const resto = { ...prendaActual, ...datos };
+    delete resto.imagenes; delete resto.imagen;
+    const pesoSinFotos = pesoDocumento(resto) + 200;
+    const fotos = datos.imagenes || [];
+    if (fotos.length === 0) return true;
+    setOptimizando("Ajustando el peso de las fotos...");
+    try {
+      const { imagenes, cabe } = await ajustarFotosAlLimite(fotos, pesoSinFotos);
+      if (!cabe) {
+        setToastLargo("Las fotos de esta prenda pesan demasiado aun comprimidas. Quita una foto e inténtalo de nuevo.");
+        return false;
+      }
+      datos.imagenes = imagenes;
+      datos.imagen = imagenes[0] || "";
+      return true;
+    } finally { setOptimizando(null); }
+  };
+
   const guardar = async () => {
     if (!form.nombre || !form.precioVenta || !form.costoCompra) return showToast("⚠️ Llena todos los campos clave", "warn");
     if (form.ofertaActiva && !form.precioOferta) return showToast("⚠️ Ingresa el precio de oferta o apaga el switch", "warn");
@@ -257,10 +278,6 @@ export default function Inventario({ prendas, setPrendas, filtroInicial }) {
       talla: "Varias"
     };
 
-    // Firestore no acepta documentos de más de 1 MiB (las fotos van en base64 dentro de la prenda).
-    const pesoAprox = new Blob([JSON.stringify(datosGuardar)]).size + 60 * 1024; // margen para historial
-    if (pesoAprox > 1000 * 1024) return setToastLargo("Las fotos de esta prenda pesan demasiado para guardarse juntas. Quita una foto o súbela de nuevo para que se comprima mejor.");
-
     try {
       if (editandoId) {
         datosGuardar.fechaEdicion = new Date().toISOString();
@@ -270,6 +287,7 @@ export default function Inventario({ prendas, setPrendas, filtroInicial }) {
           ...(prendaActual?.historial || []),
           { fecha: datosGuardar.fechaEdicion, tipo: "ajuste_manual", tallas: stockPorTallaObj, costoCompra: cNum }
         ];
+        if (!(await ajustarPeso(datosGuardar, prendaActual))) return;
         await updateDoc(doc(db, "prendas", editandoId), datosGuardar);
         // Se conservan campos que el formulario no maneja (p. ej. formasConFoto del probador).
         setPrendas(p => p.map(pr => pr.id === editandoId ? { ...pr, id: editandoId, ...datosGuardar } : pr));
@@ -277,6 +295,7 @@ export default function Inventario({ prendas, setPrendas, filtroInicial }) {
       } else {
         datosGuardar.fechaIngreso = new Date().toISOString();
         datosGuardar.historial = [{ fecha: datosGuardar.fechaIngreso, tipo: "ingreso", tallas: stockPorTallaObj, costoCompra: cNum }];
+        if (!(await ajustarPeso(datosGuardar))) return;
         const docRef = await addDoc(collection(db, "prendas"), datosGuardar);
         setPrendas(p => [{ id: docRef.id, ...datosGuardar }, ...p]);
         showToast(`✅ Prenda guardada: ${codigoFinal}`);
@@ -418,7 +437,7 @@ export default function Inventario({ prendas, setPrendas, filtroInicial }) {
       `}</style>
 
       {toast && (
-        <div style={{ position: "fixed", top: 20, left: "50%", transform: "translateX(-50%)", background: toast.tipo === "ok" ? "var(--dark)" : toast.tipo === "warn" ? "var(--warn)" : "var(--danger)", color: "var(--white)", padding: "10px 20px", borderRadius: 100, fontSize: 13, zIndex: 9999, boxShadow: "var(--shadow-lg)", whiteSpace: "nowrap" }}>
+        <div style={{ position: "fixed", top: 20, left: "50%", transform: "translateX(-50%)", background: toast.tipo === "ok" ? "var(--dark)" : toast.tipo === "warn" ? "var(--warn)" : "var(--danger)", color: "var(--white)", padding: "10px 20px", borderRadius: toast.msg.length > 45 ? 16 : 100, fontSize: 13, zIndex: 9999, boxShadow: "var(--shadow-lg)", width: "max-content", maxWidth: "calc(100vw - 32px)", textAlign: "center", lineHeight: 1.4 }}>
           {toast.msg}
         </div>
       )}
