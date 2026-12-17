@@ -196,6 +196,12 @@
 @keyframes hojaSube { from { transform: translateY(100%); } to { transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { .hoja-cuerpo, .hoja-cuerpo__panel { animation: none; } }
 
+/* Celular (pedido de Lau 17-dic-2026): la foto grande sobre "Ofertas de la Semana" se ve alargada, 4:5, casi a pantalla completa.
+   Si la imagen subida es horizontal se recorta por los lados (centrada); lo ideal es subir una vertical en "Imagen para celular". */
+@media (max-width: 767px) {
+  .home .of-banner img { aspect-ratio: 4 / 5; object-fit: cover; object-position: center; }
+}
+
 /* ── Escritorio (8-dic-2026, min-width 1024px): contenedor amplio en toda la home ──
    max-width 1600px y padding lateral clamp(32px, 4vw, 80px) (el encabezado usa el mismo, ver HeaderEscritorio.jsx);
    el texto del slider arranca en el mismo borde. Grillas de producto: 4 columnas (gap 24px) y 5 desde 1440px.
