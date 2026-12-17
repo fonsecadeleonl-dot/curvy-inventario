@@ -138,7 +138,7 @@ export const comprimirImagen = async (file, maxAncho = 900, limiteKB = 200) => {
 export const pesoDocumento = (obj) => new Blob([JSON.stringify(obj)]).size;
 
 // Vuelve a comprimir una foto que ya está en base64 (data URL) a un tamaño menor.
-const recomprimirDataURL = (dataUrl, maxAncho, limiteKB) => new Promise((resolve) => {
+export const recomprimirDataURL = (dataUrl, maxAncho, limiteKB) => new Promise((resolve) => {
   const img = new Image();
   img.onerror = () => resolve(dataUrl); // si no se puede abrir, se deja como estaba
   img.onload = () => {
@@ -176,6 +176,22 @@ export const ajustarFotosAlLimite = async (imagenes, pesoSinFotos, limiteBytes =
     if (total(actuales) <= limiteBytes) return { imagenes: actuales, cabe: true };
   }
   return { imagenes: actuales, cabe: false };
+};
+
+// Banner de ofertas (config/ofertas): la imagen de computador y la de celular van en base64
+// en el mismo documento, que no puede pasar 1 MiB. Si no caben, se recomprimen las dos en pasos
+// (la de computador conserva más resolución). Devuelve { desktop, movil, cabe }.
+export const ajustarBannerAlLimite = async (desktop, movil, pesoSinFotos, limiteBytes = 950 * 1024) => {
+  const total = (d, m) => pesoSinFotos + (d?.length || 0) + (m?.length || 0);
+  if (total(desktop, movil) <= limiteBytes) return { desktop, movil, cabe: true };
+  const pasos = [[1920, 550, 900, 300], [1600, 420, 800, 220], [1400, 320, 720, 160], [1200, 240, 640, 120]];
+  const re = (img, ancho, kb) => (img?.startsWith("data:image/") ? recomprimirDataURL(img, ancho, kb) : img);
+  let d = desktop, m = movil;
+  for (const [ad, kd, am, km] of pasos) {
+    [d, m] = await Promise.all([re(d, ad, kd), re(m, am, km)]);
+    if (total(d, m) <= limiteBytes) return { desktop: d, movil: m, cabe: true };
+  }
+  return { desktop: d, movil: m, cabe: false };
 };
 
 // ── COMPONENTES BASE Y CARGADOR ──
