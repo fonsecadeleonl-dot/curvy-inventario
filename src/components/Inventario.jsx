@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from "react";
 import { db } from "../firebase";
 import { collection, addDoc, doc, updateDoc, deleteDoc } from "firebase/firestore";
-import { fmt, fmtNum, parseNum, comprimirImagen, Icon, fmtFecha, nombreDe, ofertaVigente, precioEfectivo } from "../utils.jsx";
+import { fmt, fmtNum, parseNum, comprimirImagen, moverElemento, Icon, fmtFecha, nombreDe, ofertaVigente, precioEfectivo } from "../utils.jsx";
 import { crearXlsx, descargarBlob } from "../excelXlsx.js";
 import ImportarFactura from "./ImportarFactura.jsx";
 import ColaBorradores from "./ColaBorradores.jsx";
@@ -154,25 +154,38 @@ export default function Inventario({ prendas, setPrendas, filtroInicial }) {
   const showToast = (msg, tipo = "ok") => { setToast({ msg, tipo }); setTimeout(() => setToast(null), 3000); };
 
   const handleImageUpload = async (e) => {
-    const files = Array.from(e.target.files);
-    if (files.length === 0) return;
-    if (form.imagenes.length + files.length > 4) return showToast("⚠️ Máximo 4 fotos por prenda", "warn");
+    const input = e.target;
+    const todos = Array.from(input.files || []);
+    // Se limpia el input para que elegir la misma foto otra vez sí dispare el cambio
+    // (antes, si la foto fallaba o se borraba, volver a elegirla no hacía nada).
+    input.value = "";
+    if (todos.length === 0) return;
+    const espacio = 4 - form.imagenes.length;
+    if (espacio <= 0) return showToast("⚠️ Máximo 4 fotos por prenda. Quita una para subir otra.", "warn");
+    const files = todos.slice(0, espacio);
+    if (todos.length > espacio) showToast(`⚠️ Solo caben ${espacio} foto(s) más; se tomaron las primeras.`, "warn");
     const nuevasImagenes = [];
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
       if (file.size > 20 * 1024 * 1024) { showToast("⚠️ Una imagen supera los 20MB, fue omitida.", "warn"); continue; }
       setOptimizando(`Optimizando foto ${i + 1} de ${files.length}...`);
       try { nuevasImagenes.push(await comprimirImagen(file, 900)); }
-      catch { showToast("Error procesando imagen", "danger"); }
+      catch (err) { setToastLargo(err?.message || "Error procesando imagen"); }
     }
     setOptimizando(null);
-    setForm({ ...form, imagenes: [...form.imagenes, ...nuevasImagenes] });
+    setForm(f => ({ ...f, imagenes: [...f.imagenes, ...nuevasImagenes].slice(0, 4) }));
   };
 
+  // Los errores de foto explican qué hacer, así que se muestran más tiempo.
+  const setToastLargo = (msg) => { setToast({ msg: `❌ ${msg}`, tipo: "danger" }); setTimeout(() => setToast(null), 7000); };
+
   const eliminarFoto = (index) => {
-    const nuevas = [...form.imagenes];
-    nuevas.splice(index, 1);
-    setForm({ ...form, imagenes: nuevas });
+    setForm(f => ({ ...f, imagenes: f.imagenes.filter((_, i) => i !== index) }));
+  };
+
+  // Reordenar: la foto en la posición 0 es la principal (la que ve la clienta primero).
+  const moverFoto = (desde, hasta) => {
+    setForm(f => ({ ...f, imagenes: moverElemento(f.imagenes, desde, hasta) }));
   };
 
   const agregarCaracteristica = () => {
@@ -244,6 +257,10 @@ export default function Inventario({ prendas, setPrendas, filtroInicial }) {
       talla: "Varias"
     };
 
+    // Firestore no acepta documentos de más de 1 MiB (las fotos van en base64 dentro de la prenda).
+    const pesoAprox = new Blob([JSON.stringify(datosGuardar)]).size + 60 * 1024; // margen para historial
+    if (pesoAprox > 1000 * 1024) return setToastLargo("Las fotos de esta prenda pesan demasiado para guardarse juntas. Quita una foto o súbela de nuevo para que se comprima mejor.");
+
     try {
       if (editandoId) {
         datosGuardar.fechaEdicion = new Date().toISOString();
@@ -265,7 +282,13 @@ export default function Inventario({ prendas, setPrendas, filtroInicial }) {
         showToast(`✅ Prenda guardada: ${codigoFinal}`);
       }
       setForm(formBase); setEditandoId(null); setMostrarForm(false);
-    } catch { showToast("❌ Error al guardar", "danger"); }
+    } catch (err) {
+      console.error("Error al guardar prenda", err);
+      const detalle = /exceeds the maximum|too large|INVALID_ARGUMENT/i.test(err?.message || "")
+        ? "las fotos pesan demasiado. Quita una o vuelve a subirlas."
+        : /permission|unauth/i.test(err?.message || "") ? "tu sesión no tiene permiso. Vuelve a entrar al panel." : "revisa tu conexión e inténtalo de nuevo.";
+      setToastLargo(`No se pudo guardar: ${detalle}`);
+    }
   };
 
   const confirmarEliminar = async () => {
@@ -574,16 +597,26 @@ export default function Inventario({ prendas, setPrendas, filtroInicial }) {
 
             <div style={{ display: "flex", gap: 10, overflowX: "auto", paddingBottom: 6, scrollbarWidth: "none" }}>
               {form.imagenes.map((img, idx) => (
-                <div key={idx} style={{ position: "relative", width: 60, height: 60, borderRadius: 12, overflow: "hidden", flexShrink: 0, border: "1px solid var(--border)" }}>
-                  <img src={img} alt={`foto ${idx}`} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
-                  <button onClick={() => eliminarFoto(idx)} style={{ position: "absolute", top: 2, right: 2, background: "rgba(0,0,0,0.6)", color: "white", border: "none", borderRadius: "50%", width: 18, height: 18, fontSize: 10, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>✕</button>
-                  {idx === 0 && <span style={{ position: "absolute", bottom: 0, left: 0, right: 0, background: "var(--rosa-deep)", color: "white", fontSize: 8, textAlign: "center", padding: "2px 0", fontWeight: "bold" }}>Principal</span>}
+                <div key={`${idx}-${img.slice(-24)}`} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, flexShrink: 0 }}>
+                  <div style={{ position: "relative", width: 76, height: 76, borderRadius: 12, overflow: "hidden", border: idx === 0 ? "2px solid var(--rosa-deep)" : "1px solid var(--border)" }}>
+                    <img src={img} alt={`foto ${idx + 1}`} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                    <button type="button" aria-label={`Quitar foto ${idx + 1}`} onClick={() => eliminarFoto(idx)} style={{ position: "absolute", top: 3, right: 3, background: "rgba(0,0,0,0.6)", color: "white", border: "none", borderRadius: "50%", width: 22, height: 22, fontSize: 11, display: "flex", alignItems: "center", justifyContent: "center", cursor: "pointer" }}>✕</button>
+                    {idx === 0
+                      ? <span style={{ position: "absolute", bottom: 0, left: 0, right: 0, background: "var(--rosa-deep)", color: "white", fontSize: 9, textAlign: "center", padding: "2px 0", fontWeight: "bold" }}>Principal</span>
+                      : <button type="button" onClick={() => moverFoto(idx, 0)} style={{ position: "absolute", bottom: 0, left: 0, right: 0, background: "rgba(255,255,255,0.88)", color: "var(--rosa-deep)", border: "none", fontSize: 9, fontWeight: 700, padding: "3px 0", cursor: "pointer" }}>★ Principal</button>}
+                  </div>
+                  {form.imagenes.length > 1 && (
+                    <div style={{ display: "flex", gap: 4 }}>
+                      <button type="button" aria-label={`Mover foto ${idx + 1} a la izquierda`} disabled={idx === 0} onClick={() => moverFoto(idx, idx - 1)} style={{ width: 34, height: 28, borderRadius: 8, border: "1px solid var(--border)", background: "var(--white)", color: "var(--dark)", fontSize: 14, opacity: idx === 0 ? 0.3 : 1, cursor: idx === 0 ? "default" : "pointer", padding: 0 }}>‹</button>
+                      <button type="button" aria-label={`Mover foto ${idx + 1} a la derecha`} disabled={idx === form.imagenes.length - 1} onClick={() => moverFoto(idx, idx + 1)} style={{ width: 34, height: 28, borderRadius: 8, border: "1px solid var(--border)", background: "var(--white)", color: "var(--dark)", fontSize: 14, opacity: idx === form.imagenes.length - 1 ? 0.3 : 1, cursor: idx === form.imagenes.length - 1 ? "default" : "pointer", padding: 0 }}>›</button>
+                    </div>
+                  )}
                 </div>
               ))}
               {form.imagenes.length < 4 && (
                 <label className="upload-mini-btn">
                   <Icon name="plus" size={20} />
-                  <input type="file" accept="image/*" multiple onChange={handleImageUpload} style={{ display: "none" }} />
+                  <input type="file" accept="image/*,.heic,.heif" multiple onChange={handleImageUpload} style={{ display: "none" }} />
                 </label>
               )}
             </div>

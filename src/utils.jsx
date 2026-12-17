@@ -71,41 +71,67 @@ export const SOPORTA_WEBP = (() => {
   } catch { return false; }
 })();
 
+// Mueve el elemento de la posición "desde" a "hasta" sin mutar el arreglo.
+// Se usa para reordenar las fotos de una prenda (la primera es la principal).
+export const moverElemento = (lista, desde, hasta) => {
+  if (desde === hasta || desde < 0 || hasta < 0 || desde >= lista.length || hasta >= lista.length) return lista;
+  const copia = [...lista];
+  const [item] = copia.splice(desde, 1);
+  copia.splice(hasta, 0, item);
+  return copia;
+};
+
+// iPhone guarda fotos en HEIC; Safari las abre, pero Chrome/Android no siempre.
+const esHeic = (file) => /heic|heif/i.test(file?.type || "") || /\.(heic|heif)$/i.test(file?.name || "");
+
+// Carga el archivo como <img>. Usa URL.createObjectURL (no pasa la foto entera
+// a base64 antes de tiempo, que en celulares con poca memoria falla en
+// silencio) y cae a FileReader solo si el navegador no lo soporta.
+const cargarImagen = (file) => new Promise((resolve, reject) => {
+  const img = new Image();
+  const errorLectura = () => reject(new Error(esHeic(file)
+    ? "Esta foto está en formato HEIC y este navegador no la puede abrir. En el iPhone ve a Ajustes > Cámara > Formatos y elige \"Más compatible\", o envíala primero por WhatsApp y súbela desde ahí."
+    : "No se pudo abrir la foto. Prueba con otra o guárdala de nuevo en la galería."));
+  if (typeof URL !== "undefined" && URL.createObjectURL) {
+    const url = URL.createObjectURL(file);
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); errorLectura(); };
+    img.src = url;
+    return;
+  }
+  const reader = new FileReader();
+  reader.onerror = () => reject(new Error("No se pudo leer el archivo. Si la foto está en la nube (Google Fotos/iCloud), descárgala primero al celular."));
+  reader.onload = (e) => { img.onload = () => resolve(img); img.onerror = errorLectura; img.src = e.target.result; };
+  reader.readAsDataURL(file);
+});
+
 // Convierte a WebP (o JPEG si el navegador no soporta WebP), redimensiona sin
 // deformar y baja calidad en pasos hasta caber en limiteKB — así una foto
 // nunca arriesga el límite de 1MiB por documento de Firestore (guardamos las
 // imágenes en base64 dentro de "prendas", no hay Firebase Storage en este proyecto).
-export const comprimirImagen = (file, maxAncho = 900, limiteKB = 200) => {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.readAsDataURL(file);
-    reader.onerror = () => reject(new Error("No se pudo leer el archivo"));
-    reader.onload = (e) => {
-      const img = new Image();
-      img.onerror = () => reject(new Error("Imagen inválida"));
-      img.onload = () => {
-        let ancho = img.width, alto = img.height;
-        if (ancho > maxAncho) { alto = Math.round((alto * maxAncho) / ancho); ancho = maxAncho; }
-        const canvas = document.createElement("canvas");
-        canvas.width = ancho;
-        canvas.height = alto;
-        const ctx = canvas.getContext("2d");
-        ctx.fillStyle = "#FFFFFF"; // fondo blanco para PNG con transparencia
-        ctx.fillRect(0, 0, ancho, alto);
-        ctx.drawImage(img, 0, 0, ancho, alto);
+export const comprimirImagen = async (file, maxAncho = 900, limiteKB = 200) => {
+  if (!file || file.size === 0) throw new Error("La foto llegó vacía. Si está en la nube (Google Fotos/iCloud), descárgala primero al celular.");
+  const img = await cargarImagen(file);
+  let ancho = img.naturalWidth || img.width, alto = img.naturalHeight || img.height;
+  if (!ancho || !alto) throw new Error("No se pudo abrir la foto. Prueba con otra.");
+  if (ancho > maxAncho) { alto = Math.round((alto * maxAncho) / ancho); ancho = maxAncho; }
+  const canvas = document.createElement("canvas");
+  canvas.width = ancho;
+  canvas.height = alto;
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#FFFFFF"; // fondo blanco para PNG con transparencia
+  ctx.fillRect(0, 0, ancho, alto);
+  ctx.drawImage(img, 0, 0, ancho, alto);
 
-        const formato = SOPORTA_WEBP ? "image/webp" : "image/jpeg";
-        let calidad = 0.82;
-        let resultado = canvas.toDataURL(formato, calidad);
-        while (resultado.length > limiteKB * 1024 * 1.37 && calidad > 0.45) {
-          calidad -= 0.1;
-          resultado = canvas.toDataURL(formato, calidad);
-        }
-        resolve(resultado);
-      };
-      img.src = e.target.result;
-    };
-  });
+  const formato = SOPORTA_WEBP ? "image/webp" : "image/jpeg";
+  let calidad = 0.82;
+  let resultado = canvas.toDataURL(formato, calidad);
+  while (resultado.length > limiteKB * 1024 * 1.37 && calidad > 0.45) {
+    calidad -= 0.1;
+    resultado = canvas.toDataURL(formato, calidad);
+  }
+  if (!resultado.startsWith("data:image/") || resultado.length < 100) throw new Error("El celular no pudo procesar la foto. Cierra otras apps e inténtalo de nuevo.");
+  return resultado;
 };
 
 // ── COMPONENTES BASE Y CARGADOR ──
