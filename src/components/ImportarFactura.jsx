@@ -1,41 +1,8 @@
 import { useState } from "react";
+import { getApp } from "firebase/app";
 import { db } from "../firebase";
 import { collection, addDoc, getDocs, query, where } from "firebase/firestore";
 import { nombreDe } from "../utils.jsx";
-
-const GROQ_KEY = import.meta.env.VITE_GROQ_API_KEY;
-
-const PROMPT = `Eres un extractor de datos para una tienda de ropa plus-size en Colombia.
-Analiza esta imagen de factura de compra y extrae TODOS los productos.
-
-La factura tiene este formato:
-- SKU: código único del producto (alfanumérico, puede aparecer como "Ref", "SKU", "Código" o similar)
-- Descripción: nombre de la prenda tal cual aparece
-- Cantidad: aparece con formato "x1", "x2", "x3" etc — extrae solo el número
-- Talla: ejemplos "XL", "2XL", "3XL", "S", "M" — respétalas exactamente como aparecen
-- Costo unitario: precio por unidad en pesos colombianos
-
-REGLA CRÍTICA: Si el mismo SKU aparece varias veces con distintas tallas, agrúpalas en UN SOLO objeto con array de tallas.
-
-Responde ÚNICAMENTE con un JSON array, sin texto adicional, sin markdown:
-[
-  {
-    "sku": "ABC123",
-    "descripcion": "Blusa manga larga estampada",
-    "tallas": [
-      {"talla": "XL", "cantidad": 2},
-      {"talla": "2XL", "cantidad": 1}
-    ],
-    "costoUnitario": 38000
-  }
-]
-
-Reglas:
-- costoUnitario: número entero sin puntos ni símbolos (38000 no $38.000)
-- cantidad: número entero (extraer el número de "x2" → 2)
-- talla: exactamente como aparece en la imagen
-- Si no puedes leer un campo con certeza usa null
-- NADA fuera del JSON`;
 
 async function imagenABase64(file) {
   return new Promise((resolve, reject) => {
@@ -63,67 +30,17 @@ async function pdfPaginaABase64(file) {
   return canvas.toDataURL("image/png").split(",")[1];
 }
 
-function extraerJSONArray(texto) {
-  const inicio = texto.indexOf("[");
-  if (inicio === -1) return null;
-  let profundidad = 0;
-  let dentroString = false;
-  let escape = false;
-  for (let i = inicio; i < texto.length; i++) {
-    const c = texto[i];
-    if (escape) { escape = false; continue; }
-    if (c === "\\") { escape = true; continue; }
-    if (c === '"') { dentroString = !dentroString; continue; }
-    if (dentroString) continue;
-    if (c === "[") profundidad++;
-    else if (c === "]") {
-      profundidad--;
-      if (profundidad === 0) return texto.slice(inicio, i + 1);
-    }
+// La factura se lee en el servidor (Firebase Function "extraerFactura"),
+// así la clave de Groq nunca llega al navegador.
+async function extraerFacturaConIA(base64, mediaType) {
+  const { getFunctions, httpsCallable } = await import("firebase/functions");
+  const extraer = httpsCallable(getFunctions(getApp()), "extraerFactura", { timeout: 180000 });
+  try {
+    const { data } = await extraer({ base64, mediaType });
+    return data.productos || [];
+  } catch (e) {
+    throw new Error(e.message || "No se pudo leer la factura", { cause: e });
   }
-  return null;
-}
-
-function esperar(ms) {
-  return new Promise(resolve => setTimeout(resolve, ms));
-}
-
-async function llamarGroq(base64, mediaType = "image/png", intento = 0) {
-  const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      "authorization": `Bearer ${GROQ_KEY}`
-    },
-    body: JSON.stringify({
-      model: "qwen/qwen3.6-27b",
-      temperature: 0.1,
-      max_tokens: 2048,
-      messages: [{
-        role: "user",
-        content: [
-          { type: "image_url", image_url: { url: `data:${mediaType};base64,${base64}` } },
-          { type: "text", text: PROMPT }
-        ]
-      }]
-    })
-  });
-  if (!res.ok) {
-    const err = await res.json();
-    const mensaje = err.error?.message || `HTTP ${res.status}`;
-    if (res.status === 429 && intento < 2) {
-      const espera = mensaje.match(/try again in ([\d.]+)s/)?.[1];
-      await esperar((espera ? parseFloat(espera) : 3) * 1000 + 500);
-      return llamarGroq(base64, mediaType, intento + 1);
-    }
-    throw new Error(mensaje);
-  }
-  const data = await res.json();
-  const texto = data.choices?.[0]?.message?.content?.trim();
-  if (!texto) throw new Error("Groq no devolvió respuesta");
-  const jsonStr = extraerJSONArray(texto);
-  if (!jsonStr) throw new Error("La IA no devolvió JSON válido");
-  return JSON.parse(jsonStr);
 }
 
 async function buscarPrendaPorSku(sku) {
@@ -140,11 +57,6 @@ export default function ImportarFactura({ onBorradorCreado, onClose }) {
   const [resumen, setResumen]   = useState({ nuevos: 0, restock: 0 });
 
   const procesarArchivo = async (file) => {
-    if (!GROQ_KEY) {
-      setEstado("error");
-      setErrorMsg("Falta VITE_GROQ_API_KEY en las variables de entorno.");
-      return;
-    }
     setEstado("procesando");
     setErrorMsg("");
 
@@ -161,7 +73,7 @@ export default function ImportarFactura({ onBorradorCreado, onClose }) {
       }
 
       setProgreso("Analizando factura con IA…");
-      const productos = await llamarGroq(base64, mediaType);
+      const productos = await extraerFacturaConIA(base64, mediaType);
       if (!productos.length) throw new Error("No se encontraron productos en la imagen");
 
       setProgreso("Verificando SKUs en inventario…");
