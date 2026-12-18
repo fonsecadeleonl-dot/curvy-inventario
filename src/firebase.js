@@ -1,6 +1,5 @@
 import { initializeApp } from "firebase/app";
 import { getFirestore } from "firebase/firestore";
-import { getAuth } from "firebase/auth";
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
@@ -13,8 +12,8 @@ const firebaseConfig = {
 };
 
 // Inicializamos la aplicación de Firebase
-const app = initializeApp(firebaseConfig);
+export const app = initializeApp(firebaseConfig);
 
-// Exportamos las herramientas de Base de Datos y Autenticación
+// Base de datos. La autenticación vive en firebaseAuth.js y solo se descarga para el
+// panel de gestión: la tienda pública no la necesita.
 export const db = getFirestore(app);
-export const auth = getAuth(app);

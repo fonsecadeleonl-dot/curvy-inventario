@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from "react";
-import { db, auth } from "../firebase";
+import { db } from "../firebase";
+import { auth } from "../firebaseAuth";
 import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
 import { fmtNum } from "../utils.jsx";
 

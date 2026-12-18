@@ -1,62 +1,43 @@
-import { useState, useEffect } from "react";
-import { db, auth } from "./firebase";
-import { collection, getDocs } from "firebase/firestore";
-import { onAuthStateChanged, signOut } from "firebase/auth";
+import { useState, useEffect, lazy, Suspense } from "react";
 
-import { LoaderInteractivo, Icon, globalStyles } from "./utils.jsx";
-import LoginScreen from "./components/LoginScreen.jsx";
-import Inicio from "./components/Inicio.jsx"; 
-import Dashboard from "./components/Dashboard.jsx";
-import Inventario from "./components/Inventario.jsx";
-import Ventas from "./components/Ventas.jsx";
+import { LoaderInteractivo, globalStyles } from "./utils.jsx";
 import Tienda from "./tienda/Tienda.jsx";
-import Configuracion from "./components/Configuracion.jsx";
+
+// El panel de gestión y el login solo se usan en /admin: se descargan aparte para que
+// la tienda pública (lo que ven las clientas en el celular) cargue más liviana.
+const PanelAdmin = lazy(() => import("./components/PanelAdmin.jsx"));
+const LoginScreen = lazy(() => import("./components/LoginScreen.jsx"));
+
+const pantallaVacia = <div style={{ minHeight: '100vh', background: '#FAF7F4' }} />;
+
+// Debe coincidir con MARCA_ADMIN de firebaseAuth.js (no se importa de allá para no
+// meter la autenticación en el paquete de la tienda).
+const MARCA_ADMIN = "curvy-admin";
+const leerMarcaAdmin = () => { try { return localStorage.getItem(MARCA_ADMIN) === "1"; } catch { return false; } };
+const guardarMarcaAdmin = (si) => { try { si ? localStorage.setItem(MARCA_ADMIN, "1") : localStorage.removeItem(MARCA_ADMIN); } catch { /* sin localStorage */ } };
 
 export default function App() {
-  const [usuario, setUsuario] = useState(undefined);
-  const [tab, setTab] = useState("inicio");
-  const [filtroInventarioInicial, setFiltroInventarioInicial] = useState(null);
-  const [prendas, setPrendas] = useState([]); 
-  const [ventas, setVentas] = useState([]);
-  const [facturas, setFacturas] = useState([]); 
-  const [cargando, setCargando] = useState(true);
-
   // Acceso administrativo solo por ruta directa /admin, sin link visible
   const [mostrarLogin, setMostrarLogin] = useState(window.location.pathname === "/admin");
 
-  useEffect(() => { 
-    const unsub = onAuthStateChanged(auth, (user) => setUsuario(user)); 
-    return unsub; 
-  }, []);
+  // La autenticación (Firebase Auth, pesada) solo se carga en /admin o si este navegador
+  // ya tiene una sesión de admin abierta. Las clientas ven la tienda de una vez.
+  const [necesitaAuth] = useState(() => window.location.pathname === "/admin" || leerMarcaAdmin());
+  const [usuario, setUsuario] = useState(necesitaAuth ? undefined : null);
 
   useEffect(() => {
-    // Si no hay usuario, no cargamos los datos privados del panel
-    if (!usuario) return;
-    const fetchData = async () => {
-      try {
-        const prendasSnap = await getDocs(collection(db, "prendas"));
-        const ventasSnap = await getDocs(collection(db, "ventas"));
-        const facturasSnap = await getDocs(collection(db, "facturas"));
-
-        setPrendas(prendasSnap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
-        setVentas(ventasSnap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
-        setFacturas(facturasSnap.docs.map(doc => ({ id: doc.id, ...doc.data() })));
-      } catch (error) { console.error(error); } 
-      finally { setCargando(false); }
-    };
-    fetchData();
-  }, [usuario]);
-
-  const tabs = [
-    { id: "inicio", label: "Inicio", icon: "dashboard" },
-    { id: "dashboard", label: "Dashboard", icon: "chart" },
-    { id: "inventario", label: "Inventario", icon: "inventory" },
-    { id: "ventas", label: "Ventas", icon: "sales" },
-    { id: "configuracion", label: "Config", icon: "settings" }
-  ];
+    if (!necesitaAuth) return;
+    let unsub = () => {};
+    let activo = true;
+    Promise.all([import("./firebaseAuth.js"), import("firebase/auth")]).then(([{ auth }, { onAuthStateChanged }]) => {
+      if (!activo) return;
+      unsub = onAuthStateChanged(auth, (user) => { guardarMarcaAdmin(!!user); setUsuario(user); });
+    }).catch((error) => { console.error(error); if (activo) setUsuario(null); });
+    return () => { activo = false; unsub(); };
+  }, [necesitaAuth]);
 
   // LOGICA PARA USUARIOS NO AUTENTICADOS (El público o tú entrando a loguearte)
-  if (usuario === undefined) return <div style={{ minHeight: '100vh', background: '#FAF7F4' }} />;
+  if (usuario === undefined) return pantallaVacia;
   // Solo en local (npm run dev): ?tienda muestra la tienda pública aunque haya sesión de admin.
   const vistaTiendaLocal = import.meta.env.DEV && new URLSearchParams(window.location.search).has("tienda");
   if (usuario === null || vistaTiendaLocal) {
@@ -72,7 +53,9 @@ export default function App() {
             <button onClick={() => { window.history.pushState({}, "", "/"); setMostrarLogin(false); }} style={{ position: "absolute", top: 20, left: 20, zIndex: 10, background: "rgba(255,255,255,0.5)", backdropFilter: "blur(4px)", border: "1px solid var(--border)", borderRadius: 50, padding: "8px 16px", color: "var(--dark)", fontWeight: 600, display: "flex", alignItems: "center", gap: 6 }}>
               ← Volver a la Tienda
             </button>
-            <LoginScreen />
+            <Suspense fallback={pantallaVacia}>
+              <LoginScreen />
+            </Suspense>
           </div>
         )}
       </>
@@ -80,40 +63,9 @@ export default function App() {
   }
 
   // Si hay usuario logueado, carga el sistema
-  if (cargando) return <><style>{globalStyles}</style><LoaderInteractivo /></>;
-
   return (
-    <>
-      <style>{globalStyles}</style>
-      <div className="app-wrapper">
-        <div style={{ padding: "0 16px" }}>
-          
-          <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 20 }}>
-            <div>
-              <p style={{ fontFamily: "'Fraunces', serif", fontStyle: "italic", fontSize: 24, fontWeight: 700, color: "var(--rosa-deep)", lineHeight: 1 }}>Curvy</p>
-              <p style={{ fontSize: 10, color: "var(--mid)", letterSpacing: 1.5, textTransform: "uppercase", marginTop: 2 }}>Panel de gestión</p>
-            </div>
-            <button onClick={() => {signOut(auth); setMostrarLogin(false); window.history.pushState({}, "", "/");}} style={{ background: "transparent", border: "none", color: "var(--danger)", display: "flex", alignItems: "center", gap: 6, fontSize: 12, fontWeight: 600, padding: "6px 12px", borderRadius: 8 }}>
-               <Icon name="logout" size={14} /> Salir
-            </button>
-          </div>
-
-          {tab === "inicio"     && <Inicio prendas={prendas} ventas={ventas} facturas={facturas} setFacturas={setFacturas} />}
-          {tab === "dashboard"  && <Dashboard prendas={prendas} ventas={ventas} facturas={facturas} onIrAInventario={(categoria) => { setFiltroInventarioInicial({ categoria, ts: Date.now() }); setTab("inventario"); }} />}
-          {tab === "inventario" && <Inventario prendas={prendas} setPrendas={setPrendas} filtroInicial={filtroInventarioInicial} />}
-          {tab === "ventas"     && <Ventas prendas={prendas} setPrendas={setPrendas} ventas={ventas} setVentas={setVentas} facturas={facturas} setFacturas={setFacturas} />}
-          {tab === "configuracion" && <Configuracion />}
-        </div>
-        
-        <nav className="nav-menu no-print">
-          {tabs.map(t => (
-            <button key={t.id} onClick={() => setTab(t.id)} className="nav-item" style={{ color: tab === t.id ? "var(--rosa)" : "var(--mid)" }}>
-              <div style={{ padding: "8px 20px", borderRadius: 100, background: tab === t.id ? "var(--rosa-pale)" : "transparent", transition: "background 0.2s" }}><Icon name={t.icon} size={22} /></div>
-              <span style={{ fontSize: 11, fontWeight: tab === t.id ? 700 : 500, marginTop: 4 }}>{t.label}</span>
-            </button>
-          ))}
-        </nav>
-      </div>
-    </>
+    <Suspense fallback={<><style>{globalStyles}</style><LoaderInteractivo /></>}>
+      <PanelAdmin onSalir={() => setMostrarLogin(false)} />
+    </Suspense>
   );
 }

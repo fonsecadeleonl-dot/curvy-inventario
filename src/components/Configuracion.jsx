@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
-import { db, auth } from "../firebase";
+import { db } from "../firebase";
+import { auth } from "../firebaseAuth";
 import { collection, addDoc, doc, updateDoc, deleteDoc, getDoc, setDoc, getDocs, query, orderBy, serverTimestamp } from "firebase/firestore";
 import { Icon, comprimirImagen, nombreDe, SOPORTA_WEBP, ajustarBannerAlLimite, pesoDocumento } from "../utils.jsx";
 
